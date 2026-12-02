@@ -5,6 +5,21 @@ body {
     background-color: #f4f7f6; /* Nền xám xanh sáng hiện đại */
     font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
 }
+.welcome-actions { background: #eaf6ed; border: 1px solid #cde6d4; border-radius: 14px; padding: 24px; display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+.welcome-actions p { color: #385c42; }
+.welcome-buttons, .order-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.welcome-buttons .btn, .order-actions .btn { min-height: 48px; padding: 10px 18px; }
+.order-step-indicator { color: #166534; background: #eaf6ed; border-radius: 8px; padding: 10px 12px; font-weight: 700; }
+.order-summary { background: #f4f8f4; border-radius: 10px; padding: 16px; }
+.order-summary dt { color: #506658; font-size: .9rem; }
+.order-summary dd { font-weight: 600; margin: 2px 0 12px; overflow-wrap: anywhere; }
+.order-summary dd:last-child { margin-bottom: 0; }
+.trip-action-label { display: none; }
+.main-content > [hidden] { display: none !important; }
+.role-preview-notice { padding: 10px 14px; margin-bottom: 18px; border: 1px solid #cfe4d3; border-radius: 8px; background: #eef8ef; color: #245c34; font-size: .9rem; }
+.trip-readonly .trip-actions button[onclick^="assignDriver"], .trip-readonly .trip-actions button[onclick^="cancelTrip"], .trip-readonly .card-footer button, .trip-readonly .admin-profile { display: none !important; }
+#advisorInputForm [hidden] { display: none !important; }
+#advisorInputForm .form-control, #advisorInputForm .form-select { min-height: 48px; font-size: 1rem; }
 .sidebar { 
     min-height: 100vh; 
     width: 260px; 
@@ -219,6 +234,9 @@ body {
 @media (min-width: 992px) { .sidebar-toggle { display: none; } }
 
 @media (max-width: 575.98px) {
+    .welcome-actions { flex-direction: column; align-items: stretch; padding: 18px; }
+    .welcome-buttons { flex-direction: column; }
+    .order-actions .btn { flex: 1; }
     .main-content { min-width: 0; padding: 14px; }
     .main-content > .d-flex { flex-wrap: wrap; gap: 10px; }
     .main-content > .d-flex > div, .main-content .card, .main-content .row > * { min-width: 0; }
@@ -227,6 +245,14 @@ body {
     .main-content .card.p-4 { padding: 1rem !important; }
     .table-responsive { -webkit-overflow-scrolling: touch; }
     .table-responsive table { min-width: 620px; }
+    .table-responsive .trip-table { min-width: 0; display: block; }
+    .trip-table thead { display: none; }
+    .trip-table tbody, .trip-table tr, .trip-table td { display: block; width: 100%; }
+    .trip-table tr { padding: 12px 16px; border-bottom: 8px solid #f4f7f6; }
+    .trip-table tbody td { padding: 7px 0; border: 0; text-align: left !important; }
+    .trip-table td[data-label]::before { content: attr(data-label); display: block; color: #5c6e60; font-size: .8rem; font-weight: 600; margin-bottom: 3px; }
+    .trip-table .action-btn-circle { width: auto; min-width: 44px; height: 44px; padding: 8px 12px; }
+    .trip-action-label { display: inline; margin-left: 6px; }
     .chat-bubble { overflow-wrap: anywhere; }
     .terminal-box, pre { overflow-x: auto; }
 }

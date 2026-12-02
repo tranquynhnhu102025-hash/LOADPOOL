@@ -58,13 +58,14 @@
                 <a href="create-order.html" class="btn btn-success fw-bold px-3 py-2 rounded-pill shadow-sm">
                     <i class="fa-solid fa-plus me-1"></i> <span class="i18n" data-vi="Tạo đơn gom mới" data-en="Create Order">Tạo đơn gom mới</span>
                 </a>
-                <div class="d-flex align-items-center bg-white px-3 py-2 rounded-pill shadow-sm border ms-1">
+                <div class="admin-profile d-flex align-items-center bg-white px-3 py-2 rounded-pill shadow-sm border ms-1">
                     <img src="https://ui-avatars.com/api/?name=Admin+Như&background=198754&color=fff" class="rounded-circle me-2" width="32">
                     <span class="fw-bold text-dark" style="font-size: 0.88rem;">Admin </span>
                 </div>
             </div>
         </div>
 
+        <p class="text-muted small">Danh sách dưới đây là dữ liệu minh họa, chưa phản ánh chuyến hàng thực tế.</p>
         <!-- THẺ THỐNG KÊ -->
         <div class="row g-3 mb-4">
             <div class="col-md-3">
@@ -124,8 +125,8 @@
             <div class="col-md-3">
                 <select class="form-select shadow-sm i18n-select" id="statusFilter">
                     <option value="" class="i18n" data-vi="Tất cả trạng thái" data-en="All Statuses">Tất cả trạng thái</option>
-                    <option value="pooling" class="i18n" data-vi="Đang gom tải" data-en="Pooling">Đang gom tải</option>
-                    <option value="matched" class="i18n" data-vi="Đã chốt xe" data-en="Matched">Đã chốt xe</option>
+                    <option value="pooling" class="i18n" data-vi="Đang tìm xe" data-en="Looking for a truck">Đang tìm xe</option>
+                    <option value="matched" class="i18n" data-vi="Đã có xe" data-en="Truck assigned">Đã có xe</option>
                     <option value="moving" class="i18n" data-vi="Đang di chuyển" data-en="In Transit">Đang di chuyển</option>
                 </select>
             </div>
@@ -147,7 +148,7 @@
         <!-- BẢNG DANH SÁCH -->
         <div class="card card-custom border-0 shadow-sm overflow-hidden mb-4">
             <div class="table-responsive">
-                <table class="table table-hover align-middle m-0 table-custom">
+                <table class="table table-hover align-middle m-0 table-custom trip-table">
                     <thead>
                         <tr>
                             <th class="i18n" data-vi="Mã Chuyến" data-en="Trip ID">Mã Chuyến</th>
@@ -296,10 +297,10 @@
                 const maxTonsSafe = t.maxTons > 0 ? t.maxTons : 5.0;
                 const percent = Math.min(100, Math.round((t.tons / maxTonsSafe) * 100));
                 
-                const t_unassigned = currentLang === 'en' ? 'No truck assigned' : 'Chưa gán xe chiều về';
-                const t_poolingHub = currentLang === 'en' ? 'Pooling at Hub' : 'Đang gom đơn theo Hub';
-                const t_statusPooling = currentLang === 'en' ? 'Pooling' : 'Đang gom tải';
-                const t_statusMatched = currentLang === 'en' ? 'Truck Assigned' : 'Đã chốt xe 5T';
+                const t_unassigned = currentLang === 'en' ? 'No truck assigned' : 'Chưa có xe';
+                const t_poolingHub = currentLang === 'en' ? 'Waiting for a truck' : 'Đang chờ tìm xe';
+                const t_statusPooling = currentLang === 'en' ? 'Looking for a truck' : 'Đang tìm xe';
+                const t_statusMatched = currentLang === 'en' ? 'Truck assigned' : 'Đã có xe';
                 const t_statusMoving = currentLang === 'en' ? 'In Transit' : 'Đang di chuyển';
                 const t_ton = currentLang === 'en' ? 'Tons' : 'Tấn';
 
@@ -309,7 +310,7 @@
 
                 let progressBarClass = 'bg-warning progress-bar-striped progress-bar-animated';
                 let statusBadgeHtml = `<span class="badge bg-warning bg-opacity-10 text-warning border border-warning badge-status">${t_statusPooling}</span>`;
-                let assignBtnHtml = `<button class="btn btn-light border action-btn-circle text-success me-1" onclick="assignDriver('${t.tripId}')"><i class="fa-solid fa-truck-medical"></i></button>`;
+                let assignBtnHtml = `<button class="btn btn-light border action-btn-circle text-success me-1" aria-label="${currentLang === 'en' ? 'Assign truck' : 'Gán xe'}" title="${currentLang === 'en' ? 'Assign truck' : 'Gán xe'}" onclick="assignDriver('${t.tripId}')"><i class="fa-solid fa-truck-medical"></i><span class="trip-action-label">${currentLang === 'en' ? 'Assign' : 'Gán xe'}</span></button>`;
                 let cancelDisabled = '';
 
                 if (t.status === 'matched') {
@@ -324,25 +325,25 @@
 
                 const tr = document.createElement('tr');
                 tr.innerHTML = `
-                    <td><span class="fw-bold text-success">#${t.tripId}</span><br><small class="text-muted">${t.time}</small></td>
-                    <td>
+                    <td data-label="${currentLang === 'en' ? 'Trip' : 'Mã chuyến'}"><span class="fw-bold text-success">#${t.tripId}</span><br><small class="text-muted">${t.time}</small></td>
+                    <td data-label="${currentLang === 'en' ? 'Route and goods' : 'Tuyến và hàng'}">
                         <div class="fw-bold text-dark">${t.from} <i class="fa-solid fa-arrow-right text-muted mx-1"></i> ${t.to}</div>
                         <small class="text-muted">${t.crop}</small>
                     </td>
-                    <td>${vehicleHtml}</td>
-                    <td>
+                    <td data-label="${currentLang === 'en' ? 'Vehicle' : 'Xe và tài xế'}">${vehicleHtml}</td>
+                    <td data-label="${currentLang === 'en' ? 'Load' : 'Tải trọng'}">
                         <div class="d-flex justify-content-between text-muted mb-1" style="font-size: 0.8rem;">
                             <span>${t.tons.toLocaleString('vi-VN', { maximumFractionDigits: 3 })} / ${maxTonsSafe.toLocaleString('vi-VN', { maximumFractionDigits: 3 })} ${t_ton}</span>
                             <span class="fw-bold text-dark">${percent}%</span>
                         </div>
                         <div class="progress" style="height: 6px;"><div class="progress-bar ${progressBarClass}" style="width: ${percent}%;"></div></div>
                     </td>
-                    <td><span class="badge bg-success bg-opacity-10 text-success border border-success fw-bold">${t.aiScore}/100</span></td>
-                    <td>${statusBadgeHtml}</td>
-                    <td class="text-center">
+                    <td data-label="${currentLang === 'en' ? 'Sample score' : 'Điểm minh họa'}"><span class="badge bg-success bg-opacity-10 text-success border border-success fw-bold">${t.aiScore}/100</span></td>
+                    <td data-label="${currentLang === 'en' ? 'Status' : 'Trạng thái'}">${statusBadgeHtml}</td>
+                    <td class="text-center trip-actions" data-label="${currentLang === 'en' ? 'Actions' : 'Thao tác'}">
                         ${assignBtnHtml}
-                        <button class="btn btn-light border action-btn-circle text-primary me-1" onclick="viewDetails('${t.tripId}')"><i class="fa-solid fa-eye"></i></button>
-                        <button class="btn btn-light border action-btn-circle ${cancelDisabled ? 'text-secondary' : 'text-danger'}" onclick="cancelTrip('${t.tripId}')" ${cancelDisabled}><i class="fa-solid fa-ban"></i></button>
+                        <button class="btn btn-light border action-btn-circle text-primary me-1" aria-label="${currentLang === 'en' ? 'View details' : 'Xem chi tiết'}" title="${currentLang === 'en' ? 'View details' : 'Xem chi tiết'}" onclick="viewDetails('${t.tripId}')"><i class="fa-solid fa-eye"></i><span class="trip-action-label">${currentLang === 'en' ? 'Details' : 'Chi tiết'}</span></button>
+                        <button class="btn btn-light border action-btn-circle ${cancelDisabled ? 'text-secondary' : 'text-danger'}" aria-label="${currentLang === 'en' ? 'Cancel trip' : 'Hủy chuyến'}" title="${currentLang === 'en' ? 'Cancel trip' : 'Hủy chuyến'}" onclick="cancelTrip('${t.tripId}')" ${cancelDisabled}><i class="fa-solid fa-ban"></i><span class="trip-action-label">${currentLang === 'en' ? 'Cancel' : 'Hủy'}</span></button>
                     </td>
                 `;
                 tbody.appendChild(tr);

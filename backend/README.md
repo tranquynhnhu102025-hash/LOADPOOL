@@ -1,0 +1,42 @@
+# Backend LOADPOOL
+
+Khung API Node.js/Express cho Render và MongoDB. Đây là nền tảng phát triển, **chưa sẵn sàng triển khai cho người dùng thật**. Giao diện hiện tại vẫn là bản xem thử và chưa gọi API này.
+
+## Chạy tại máy
+
+Yêu cầu Node.js 22 trở lên và MongoDB đang chạy hoặc MongoDB Atlas. Trong thư mục này:
+
+1. Chạy `npm install`.
+2. Sao chép `.env.example` thành `.env`, điền `MONGODB_URI`, `MONGODB_DB` và `FRONTEND_ORIGINS` (các origin đầy đủ, cách nhau bằng dấu phẩy, không có dấu `/` cuối).
+3. Chạy `npm run dev`. Kiểm tra `GET http://localhost:3000/health`.
+4. Chạy `npm test` để kiểm tra luồng xác thực và phân quyền với dữ liệu giả lập.
+
+Không đưa `.env`, mật khẩu hoặc URI có thông tin xác thực vào Git. Backend chỉ khởi động sau khi kết nối và tạo chỉ mục MongoDB thành công.
+
+## API hiện có
+
+| Phương thức | Đường dẫn | Mục đích |
+| --- | --- | --- |
+| GET | `/health` | Kiểm tra API và kết nối MongoDB |
+| POST | `/api/auth/register` | Tạo tài khoản `farmer`, `merchant`, hoặc `driver` với `name`, `phone`, `password`, `role` |
+| POST | `/api/auth/login` | Nhận token phiên với `phone`, `password` |
+| GET | `/api/auth/me` | Xem tên và vai trò của phiên |
+| POST | `/api/auth/logout` | Thu hồi phiên hiện tại |
+| GET | `/api/admin/users` | Admin xem tối đa 100 tài khoản, chỉ gồm ID, tên và vai trò |
+
+Các API bảo vệ yêu cầu `Authorization: Bearer <token>`. Mật khẩu tối thiểu 12 ký tự, được băm bằng scrypt; token ngẫu nhiên được băm trước khi lưu, có hạn 8 giờ và được kiểm tra hạn tại mỗi yêu cầu. Các số điện thoại hiện yêu cầu 10 chữ số, bắt đầu bằng 0. Chưa xác minh quyền sở hữu số điện thoại.
+
+Đăng ký công khai không thể chọn vai trò admin. Để tạo admin đầu tiên, chạy `npm run create-admin` trong môi trường tin cậy với `ADMIN_NAME`, `ADMIN_PHONE`, `ADMIN_PASSWORD` và các biến MongoDB đã được thiết lập. Không ghi mật khẩu vào mã nguồn, lịch sử shell hoặc log; xóa các biến admin sau khi sử dụng. Script chỉ tạo tài khoản mới, không nâng quyền tài khoản đã tồn tại.
+
+## Cấu hình Render
+
+Tạo Web Service với root directory `backend`, build command `npm ci`, start command `npm start`, health check path `/health`. Đặt `NODE_ENV=production`, `MONGODB_URI`, `MONGODB_DB` và `FRONTEND_ORIGINS` trong môi trường Render. Danh sách origin phải là HTTPS và chỉ chứa origin Vercel đáng tin cậy; thiết lập MongoDB Atlas network access phù hợp. Render cung cấp `PORT` và API lắng nghe trên `0.0.0.0`.
+
+## Trước khi vận hành
+
+- Kết nối giao diện thật với API; hiện giao diện lựa chọn vai trò chỉ dùng sessionStorage và không bảo vệ quyền.
+- Thống nhất quy trình tạo/thu hồi admin, xác minh số điện thoại, khôi phục mật khẩu, khóa tài khoản và kiểm tra bảo mật.
+- Chọn cách quản lý token phía frontend, chống XSS, quản lý hết phiên và lưu trữ phù hợp; không đưa token vào URL.
+- Thay bộ giới hạn yêu cầu lưu trong bộ nhớ bằng giải pháp chia sẻ giữa các instance, có chính sách bảo vệ đăng nhập phù hợp.
+- Xây dựng API nghiệp vụ đơn, chuyến, ghép hàng; kiểm tra quyền và quyền sở hữu trên từng bản ghi ở máy chủ.
+- Thiết lập backup/khôi phục, logging không chứa bí mật, giám sát, kiểm thử MongoDB thực, kiểm thử bảo mật và quy trình triển khai.

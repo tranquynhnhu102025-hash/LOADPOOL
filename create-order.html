@@ -46,8 +46,7 @@
         <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 pb-2 border-bottom gap-2">
             <div>
                 <div class="d-flex align-items-center gap-2 mb-1">
-                    <h4 class="fw-bold text-dark m-0 i18n" data-vi="Tạo Đơn Hàng Bằng AI" data-en="AI Order Creation">Tạo Đơn Hàng Bằng AI</h4>
-                    <span class="badge bg-success bg-opacity-10 text-success border border-success">Smart Matching</span>
+                    <h4 class="fw-bold text-dark m-0 i18n" data-vi="Tạo đơn gửi hàng" data-en="Create an order">Tạo đơn gửi hàng</h4>
                 </div>
             </div>
             <div class="d-flex align-items-center gap-2">
@@ -61,7 +60,7 @@
             </div>
         </div>
 
-        <div class="row g-3 mb-4 text-center">
+        <details class="mb-4"><summary class="fw-bold text-success i18n" data-vi="Xem số liệu minh họa" data-en="View sample figures">Xem số liệu minh họa</summary><div class="row g-3 mt-1 text-center">
             <div class="col-md-3">
                 <div class="card form-card p-3 h-100 justify-content-center bg-white border-start border-success border-4">
                     <small class="text-muted fw-bold d-block mb-1 i18n" data-vi="TỶ LỆ GHÉP THÀNH CÔNG" data-en="MATCH SUCCESS RATE">TỶ LỆ GHÉP THÀNH CÔNG</small>
@@ -86,17 +85,19 @@
                     <h3 class="fw-bold text-dark mb-0">84 <span class="fs-6 fw-normal i18n" data-vi="Đơn" data-en="Orders">Đơn</span></h3>
                 </div>
             </div>
-        </div>
+        </div></details>
 
         <div class="row g-4">
             <div class="col-lg-7">
                 <div class="card form-card p-4 mb-4 bg-white">
-                    <h5 class="fw-bold text-dark mb-3"><i class="fa-solid fa-box-open text-success me-2"></i><span class="i18n" data-vi="Khai Báo Lô Hàng" data-en="Declare Cargo">Khai Báo Lô Hàng</span></h5>
+                    <p id="stepIndicator" class="order-step-indicator" aria-live="polite">Bước 1 / 3 · Hàng của tôi</p>
+                    <h5 class="fw-bold text-dark mb-2 i18n" data-vi="Thông tin gửi hàng" data-en="Shipment details">Thông tin gửi hàng</h5>
+                    <p class="text-muted mb-3 i18n" data-vi="Điền từng bước. Bạn có thể quay lại để sửa." data-en="Complete each step. You can go back to make changes.">Điền từng bước. Bạn có thể quay lại để sửa.</p>
 
                     <form id="advisorInputForm">
-                        <div class="row g-3 mb-3">
+                        <div class="row g-3 mb-3" id="orderStep1">
                             <div class="col-md-6">
-                                <label class="form-label small fw-bold i18n" data-vi="Loại nông sản" data-en="Crop Type">Loại nông sản</label>
+                                <label for="cropTypeSelect" class="form-label small fw-bold i18n" data-vi="Loại nông sản" data-en="Crop Type">Loại nông sản</label>
                                 <select class="form-select form-select-sm" id="cropTypeSelect" onchange="runAIAnalysis()">
                                     <option value="Bí đỏ hồ lô" data-price="5000" selected>Bí đỏ hồ lô (Giá 5.000đ/kg)</option>
                                     <option value="Thanh long ruột đỏ" data-price="12000">Thanh long (12.000đ/kg)</option>
@@ -104,15 +105,16 @@
                                 </select>
                             </div>
                             <div class="col-md-6">
-                                <label class="form-label small fw-bold i18n" data-vi="Quy cách đóng gói" data-en="Packaging">Quy cách đóng gói</label>
+                                <label for="packageSelect" class="form-label small fw-bold i18n" data-vi="Cách đóng gói" data-en="Packaging">Cách đóng gói</label>
                                 <select class="form-select form-select-sm" id="packageSelect" onchange="runAIAnalysis()">
                                     <option value="20" selected>Sọt nhựa (20kg/sọt)</option>
                                     <option value="15">Thùng Carton (15kg/thùng)</option>
                                 </select>
                             </div>
                             <div class="col-md-4">
-                                <label class="form-label small fw-bold i18n" data-vi="Số lượng kiện" data-en="Quantity">Số lượng kiện</label>
+                                <label for="itemQuantity" class="form-label small fw-bold i18n" data-vi="Số sọt hoặc thùng" data-en="Number of baskets or boxes">Số sọt hoặc thùng</label>
                                 <input type="number" class="form-control form-control-sm fw-bold" id="itemQuantity" value="50" min="1" oninput="runAIAnalysis()">
+                                <div class="form-text i18n" data-vi="Ví dụ: 50 sọt hoặc thùng." data-en="For example: 50 baskets or boxes.">Ví dụ: 50 sọt hoặc thùng.</div>
                             </div>
                             <div class="col-md-4">
                                 <label class="form-label small fw-bold i18n" data-vi="Tổng trọng lượng" data-en="Total Weight">Tổng trọng lượng</label>
@@ -124,17 +126,17 @@
                             </div>
                         </div>
 
-                        <div class="row g-3 mb-3">
+                        <div class="row g-3 mb-3" id="orderStep2" hidden>
                             <div class="col-md-6">
-                                <label class="form-label small fw-bold text-primary"><i class="fa-solid fa-location-dot me-1"></i><span class="i18n" data-vi="Nơi Gửi (Hub)" data-en="Origin (Hub)">Nơi Gửi (Hub)</span></label>
+                                <label for="originProvince" class="form-label small fw-bold text-primary"><i class="fa-solid fa-location-dot me-1"></i><span class="i18n" data-vi="Điểm tập kết (nơi gửi)" data-en="Pickup location">Điểm tập kết (nơi gửi)</span></label>
                                 <select class="form-select form-select-sm mb-2" id="originProvince" onchange="runAIAnalysis()">
-                                    <option value="LA" selected>Hub Long An (Tân Thạnh)</option>
-                                    <option value="TG">Hub Tiền Giang (Châu Thành)</option>
-                                    <option value="DT">Hub Đồng Tháp (Cao Lãnh)</option>
+                                    <option value="LA" selected>Điểm tập kết Long An (Tân Thạnh)</option>
+                                    <option value="TG">Điểm tập kết Tiền Giang (Châu Thành)</option>
+                                    <option value="DT">Điểm tập kết Đồng Tháp (Cao Lãnh)</option>
                                 </select>
                             </div>
                             <div class="col-md-6">
-                                <label class="form-label small fw-bold text-danger"><i class="fa-solid fa-flag-checkered me-1"></i><span class="i18n" data-vi="Nơi Giao (Chợ/Kho)" data-en="Destination">Nơi Giao (Chợ/Kho)</span></label>
+                                <label for="destinationSelect" class="form-label small fw-bold text-danger"><i class="fa-solid fa-flag-checkered me-1"></i><span class="i18n" data-vi="Nơi giao hàng" data-en="Destination">Nơi giao hàng</span></label>
                                 <select class="form-select form-select-sm mb-2" id="destinationSelect" onchange="runAIAnalysis()">
                                     <option value="TD" selected>Chợ Đầu Mối Thủ Đức, TP.HCM</option>
                                     <option value="BD">Chợ Đầu Mối Bình Điền, TP.HCM</option>
@@ -142,19 +144,25 @@
                                 </select>
                             </div>
                         </div>
+                        <div id="orderStep3" hidden>
+                            <p class="i18n" data-vi="Kiểm tra thông tin trước khi đăng đơn:" data-en="Review your information before posting:">Kiểm tra thông tin trước khi đăng đơn:</p>
+                            <dl class="order-summary"><dt class="i18n" data-vi="Hàng gửi" data-en="Goods">Hàng gửi</dt><dd id="summaryCargo"></dd><dt class="i18n" data-vi="Số lượng và cân nặng" data-en="Quantity and weight">Số lượng và cân nặng</dt><dd id="summaryWeight"></dd><dt class="i18n" data-vi="Điểm tập kết" data-en="Pickup">Điểm tập kết</dt><dd id="summaryOrigin"></dd><dt class="i18n" data-vi="Nơi giao" data-en="Destination">Nơi giao</dt><dd id="summaryDestination"></dd></dl>
+                            <p class="small text-muted i18n" data-vi="Đơn hiện chỉ được lưu trên trình duyệt này để dùng thử." data-en="This demo order is saved only in this browser.">Đơn hiện chỉ được lưu trên trình duyệt này để dùng thử.</p>
+                        </div>
+                        <div class="order-actions"><button type="button" id="orderBack" class="btn btn-outline-secondary" onclick="changeOrderStep(-1)" hidden><span class="i18n" data-vi="Quay lại" data-en="Back">Quay lại</span></button><button type="button" id="orderNext" class="btn btn-success fw-bold" onclick="changeOrderStep(1)"><span class="i18n" data-vi="Tiếp tục" data-en="Continue">Tiếp tục</span></button><button type="button" id="orderSubmit" class="btn btn-success fw-bold" onclick="executeCreateOrder()" hidden><span class="i18n" data-vi="Xác nhận đăng đơn" data-en="Confirm order">Xác nhận đăng đơn</span></button></div>
                     </form>
                 </div>
 
-                <div class="card form-card p-4 mb-4 bg-white">
+                <details class="mb-4"><summary class="fw-bold text-success i18n" data-vi="Xem bản đồ minh họa" data-en="View sample map">Xem bản đồ minh họa</summary><div class="card form-card p-4 mt-2 bg-white">
                     <div class="d-flex justify-content-between align-items-center mb-3">
                         <h5 class="fw-bold text-dark m-0"><i class="fa-solid fa-satellite-dish text-primary me-2"></i><span class="i18n" data-vi="Radar Tìm Xe (Bán Kính 10km)" data-en="Radar (10km Radius)">Radar Tìm Xe (Bán Kính 10km)</span></h5>
                         <span class="badge bg-danger pulse-indicator">Live</span>
                     </div>
                     <div id="orderAdvisorMap"></div>
-                </div>
+                </div></details>
             </div>
 
-            <div class="col-lg-5">
+            <div class="col-lg-5"><details><summary class="fw-bold text-success i18n" data-vi="Xem gợi ý minh họa" data-en="View sample suggestions">Xem gợi ý minh họa</summary><p class="text-muted small mt-2 i18n" data-vi="Thông tin bên dưới chỉ để minh họa." data-en="The information below is for demonstration only.">Thông tin bên dưới chỉ để minh họa.</p>
                 <div class="card form-card p-4 mb-4 bg-dark text-white shadow-sm">
                     <div class="d-flex align-items-center mb-3">
                         <div class="ai-score-ring me-3 flex-shrink-0">
@@ -197,11 +205,9 @@
                 <div class="card form-card p-4 text-center bg-white border border-success border-2 shadow-sm">
                     <h5 class="fw-bold text-dark mb-2 i18n" data-vi="Chưa muốn ghép ngay?" data-en="Don't want to pool now?">Chưa muốn ghép ngay?</h5>
                     <p class="text-muted small mb-3 i18n" data-vi="Tạo đơn và đưa lên Chợ Gom Tải để hệ thống tự động tìm đối tác cho bạn." data-en="Create an order and post it to the Pooling Market to find partners automatically.">Tạo đơn và đưa lên Chợ Gom Tải để hệ thống tự động tìm đối tác cho bạn.</p>
-                    <button type="button" class="btn btn-dark fw-bold py-2 rounded-pill" onclick="executeCreateOrder()">
-                        <i class="fa-solid fa-plus me-2"></i><span class="i18n" data-vi="Đăng lên Chợ Chờ Ghép" data-en="Post to Pooling Market">Đăng lên Chợ Chờ Ghép</span>
-                    </button>
+                    <p class="small mb-0 i18n" data-vi="Hãy điền thông tin và xác nhận ở bước 3." data-en="Complete your details and confirm in step 3.">Hãy điền thông tin và xác nhận ở bước 3.</p>
                 </div>
-            </div>
+            </details></div>
         </div>
     </div>
 
@@ -218,6 +224,7 @@
             });
             document.getElementById('btn-en').className = lang === 'en' ? 'btn btn-success fw-bold' : 'btn btn-white border bg-white text-secondary fw-semibold';
             document.getElementById('btn-vi').className = lang === 'vi' ? 'btn btn-success fw-bold' : 'btn btn-white border bg-white text-secondary fw-semibold';
+            showOrderStep();
         }
 
         const map = L.map('orderAdvisorMap').setView([10.6085, 106.0914], 12);
@@ -225,6 +232,33 @@
 
         L.marker([10.6085, 106.0914]).addTo(map).bindPopup('<b>Hub Long An</b>').openPopup();
         L.circle([10.6085, 106.0914], { color: '#10b981', fillColor: '#10b981', fillOpacity: 0.15, radius: 5000 }).addTo(map);
+        document.getElementById('orderAdvisorMap').closest('details').addEventListener('toggle', () => { if (document.getElementById('orderAdvisorMap').closest('details').open) map.invalidateSize(); });
+
+        let orderStep = 1;
+        function showOrderStep() {
+            const names = currentLang === 'en' ? ['Your goods', 'Pickup and destination', 'Review'] : ['Hàng của tôi', 'Nơi gửi và nơi nhận', 'Kiểm tra đơn'];
+            document.getElementById('stepIndicator').textContent = `${currentLang === 'en' ? 'Step' : 'Bước'} ${orderStep} / 3 · ${names[orderStep - 1]}`;
+            for (let i = 1; i <= 3; i++) document.getElementById('orderStep' + i).hidden = i !== orderStep;
+            document.getElementById('orderBack').hidden = orderStep === 1;
+            document.getElementById('orderNext').hidden = orderStep === 3;
+            document.getElementById('orderSubmit').hidden = orderStep !== 3;
+        }
+        function changeOrderStep(direction) {
+            const qty = Number(document.getElementById('itemQuantity').value);
+            if (direction > 0 && orderStep === 1 && (!Number.isSafeInteger(qty) || qty <= 0 || qty * Number(document.getElementById('packageSelect').value) > 5000)) {
+                Swal.fire(currentLang === 'en' ? 'Check quantity' : 'Kiểm tra số lượng', currentLang === 'en' ? 'Enter a whole number above zero. The demo limit is 5,000 kg.' : 'Nhập số kiện nguyên lớn hơn 0. Giới hạn của bản dùng thử là 5.000 kg.', 'warning');
+                return;
+            }
+            orderStep = Math.max(1, Math.min(3, orderStep + direction));
+            if (orderStep === 3) {
+                const value = id => document.getElementById(id).selectedOptions[0].textContent;
+                document.getElementById('summaryCargo').textContent = value('cropTypeSelect');
+                document.getElementById('summaryWeight').textContent = `${qty} × ${value('packageSelect')} · ${document.getElementById('calcWeight').value}`;
+                document.getElementById('summaryOrigin').textContent = value('originProvince');
+                document.getElementById('summaryDestination').textContent = value('destinationSelect');
+            }
+            showOrderStep();
+        }
 
         function runAIAnalysis() {
             const cropSelect = document.getElementById('cropTypeSelect');
@@ -269,7 +303,7 @@
             const newOrder = {
                 tripId: 'TRP-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8),
                 routeCode: document.getElementById('originProvince').value,
-                from: origin.replace('Hub ', '').trim(), to: dest.split(',')[0].trim(),
+                from: origin.replace('Điểm tập kết ', '').trim(), to: dest.split(',')[0].trim(),
                 crop: crop, tons: totalTons, maxTons: 5.0, cost: 'Chờ AI báo giá', status: 'pooling',
                 time: 'Đang xếp tài', creator: 'Tôi (Nông dân)'
             };
@@ -278,7 +312,7 @@
             saved.unshift(newOrder);
             localStorage.setItem('loadpool_custom_orders', JSON.stringify(saved));
 
-            Swal.fire({ icon: 'success', title: currentLang==='en'?'Posted to Market!':'Đã lên Chợ Gom Tải!', confirmButtonColor: '#10b981' })
+            Swal.fire({ icon: 'success', title: currentLang==='en'?'Demo order saved':'Đã lưu đơn dùng thử', text: currentLang==='en'?'This order is saved in this browser.':'Đơn được lưu trên trình duyệt này. Bạn có thể xem lại trong danh sách chuyến.', confirmButtonText: currentLang==='en'?'View trips':'Xem chuyến hàng', confirmButtonColor: '#10b981' })
             .then(() => { window.location.href = 'manage-trips.html'; });
         }
 
