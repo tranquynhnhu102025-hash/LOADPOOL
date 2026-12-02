@@ -9,6 +9,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <link rel="stylesheet" href="css/main-style.css">
+    <script src="js/main.js" defer></script>
 
     <style>
         body { background: #f4f6f9; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
@@ -207,7 +208,7 @@
             let extraTons = 0;
             customOrders.forEach(o => { extraTons += parseFloat(o.tons) || 0; });
             document.getElementById('statNewOrders').innerText = 24 + customOrders.length;
-            document.getElementById('statTotalTons').innerText = (45 + extraTons).toFixed(1) + ' T';
+            document.getElementById('statTotalTons').innerText = (45 + extraTons).toLocaleString('vi-VN', { maximumFractionDigits: 3 }) + ' T';
         }
 
         // Biểu đồ 1: Khối lượng ghép tải (Đã giảm số liệu)

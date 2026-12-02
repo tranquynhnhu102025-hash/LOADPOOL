@@ -11,6 +11,8 @@ body {
     background-color: #166534; /* Xanh lá đậm - Trùng khớp tuyệt đối với màu nền Logo mới */
     color: white; 
     position: fixed; 
+    max-height: 100vh;
+    overflow-y: auto;
     top: 0;
     left: 0;
     box-shadow: 4px 0 10px rgba(0,0,0,0.1); 
@@ -173,20 +175,24 @@ body {
 /* =========================================
    5. HỖ TRỢ DI ĐỘNG (RESPONSIVE)
 ========================================= */
-@media (max-width: 992px) {
+@media (max-width: 991.98px) {
     .sidebar {
         width: 100%;
         min-height: auto;
         position: relative;
+        max-height: none;
+        overflow-y: visible;
         display: flex;
         flex-wrap: wrap;
         justify-content: center;
         padding: 10px !important;
     }
     .sidebar-brand {
-        width: 90%;
-        margin: 10px auto !important;
+        width: 100%;
+        margin: 0 auto 8px !important;
+        padding: 0;
     }
+    .sidebar-brand img { width: auto; max-width: 180px; max-height: 65px; object-fit: contain; }
     .sidebar a {
         margin: 4px;
         padding: 8px 12px;
@@ -196,4 +202,31 @@ body {
         margin-left: 0;
         padding: 15px;
     }
+    .sidebar.nav-ready { display: block; }
+    .sidebar.nav-ready .sidebar-brand { width: auto; margin: 0 !important; text-align: left; }
+    .sidebar.nav-ready .sidebar-brand img { max-width: 140px; max-height: 52px; }
+    .sidebar-toggle {
+        position: absolute; right: 14px; top: 14px;
+        padding: 8px 12px; border: 1px solid rgba(255,255,255,.6);
+        border-radius: 8px; background: transparent; color: white;
+        font-weight: 600;
+    }
+    .sidebar.nav-ready:not(.nav-open) > a { display: none; }
+    .sidebar.nav-ready.nav-open > a { display: block; margin: 4px 0; padding: 10px 12px; }
+    .sidebar.nav-ready.nav-open .sidebar-brand { margin-bottom: 10px !important; }
+}
+
+@media (min-width: 992px) { .sidebar-toggle { display: none; } }
+
+@media (max-width: 575.98px) {
+    .main-content { min-width: 0; padding: 14px; }
+    .main-content > .d-flex { flex-wrap: wrap; gap: 10px; }
+    .main-content > .d-flex > div, .main-content .card, .main-content .row > * { min-width: 0; }
+    .main-content > .d-flex .d-flex { flex-wrap: wrap; }
+    .main-content .badge { white-space: normal; text-align: left; }
+    .main-content .card.p-4 { padding: 1rem !important; }
+    .table-responsive { -webkit-overflow-scrolling: touch; }
+    .table-responsive table { min-width: 620px; }
+    .chat-bubble { overflow-wrap: anywhere; }
+    .terminal-box, pre { overflow-x: auto; }
 }

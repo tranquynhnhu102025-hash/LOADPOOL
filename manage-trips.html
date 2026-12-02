@@ -8,6 +8,7 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="css/main-style.css">
+    <script src="js/main.js" defer></script>
 
     <style>
         body { background: #f4f6f9; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
@@ -238,16 +239,15 @@
                 const customOrders = JSON.parse(localStorage.getItem('loadpool_custom_orders') || '[]');
                 convertedCustom = customOrders.map(order => ({
                     tripId: order.tripId ? order.tripId.replace('#', '') : 'TRP-' + Math.floor(1000 + Math.random() * 800),
-                    routeCode: order.routeCode || 'LA', from: order.from || 'Long An', to: order.to || 'TP.HCM',
+                    routeCode: order.routeCode || (/Tiền Giang/i.test(order.from || '') ? 'TG' : /Đồng Tháp/i.test(order.from || '') ? 'DT' : 'LA'), from: order.from || 'Long An', to: order.to || 'TP.HCM',
                     crop: order.crop || 'Nông sản', plate: order.plate || null, truckType: '5 Tấn',
-                    driver: order.driver || null, tons: parseFloat(order.tons) || 1.0, maxTons: parseFloat(order.maxTons) || 5.0,
-                    aiScore: 96, time: order.time || '16:00', status: order.status || ((parseFloat(order.tons) || 1.0) >= 4.0 ? 'matched' : 'pooling'),
+                    driver: order.driver || null, tons: Number(order.tons) || 0, maxTons: parseFloat(order.maxTons) || 5.0,
+                    aiScore: 96, time: order.time || '16:00', status: order.status || 'pooling',
                     farmersCount: `Khởi tạo: ${order.creator || 'Lê Văn Sang'}`, cost: `${order.cost || '540.000 đ'}`,
                     hubName: `Trạm Hub tập kết ${order.from || 'Long An'}`
                 }));
             } catch (e) {
                 console.warn("Dữ liệu tạm bị lỗi định dạng, đang tải lại...");
-                localStorage.removeItem('loadpool_custom_orders');
             }
 
             allTrips = [...convertedCustom, ...defaultTrips];
@@ -267,7 +267,7 @@
             document.getElementById('statPoolingTrips').innerText = poolingCount;
             
             const tonLabel = currentLang === 'en' ? 'Tons' : 'Tấn';
-            document.getElementById('statActiveTons').innerText = `${totalTons.toFixed(1)} ${tonLabel}`;
+            document.getElementById('statActiveTons').innerText = `${totalTons.toLocaleString('vi-VN', { maximumFractionDigits: 3 })} ${tonLabel}`;
         }
 
         function renderTable() {
@@ -332,7 +332,7 @@
                     <td>${vehicleHtml}</td>
                     <td>
                         <div class="d-flex justify-content-between text-muted mb-1" style="font-size: 0.8rem;">
-                            <span>${t.tons.toFixed(1)} / ${maxTonsSafe.toFixed(1)} ${t_ton}</span>
+                            <span>${t.tons.toLocaleString('vi-VN', { maximumFractionDigits: 3 })} / ${maxTonsSafe.toLocaleString('vi-VN', { maximumFractionDigits: 3 })} ${t_ton}</span>
                             <span class="fw-bold text-dark">${percent}%</span>
                         </div>
                         <div class="progress" style="height: 6px;"><div class="progress-bar ${progressBarClass}" style="width: ${percent}%;"></div></div>
@@ -389,7 +389,7 @@
             if (!trip) return;
 
             const title = currentLang === 'en' ? `Assign Truck for #${trip.tripId}` : `Điều phối xe cho #${trip.tripId}`;
-            const subtitle = currentLang === 'en' ? `Found <strong>3 empty returning trucks</strong> heading to <b>${trip.from}</b>:` : `Phát hiện <strong>3 xe tải rỗng chiều về</strong> đang hướng về <b>${trip.from}</b>:`;
+            const subtitle = currentLang === 'en' ? 'Choose a sample truck (demo):' : 'Chọn xe mẫu để mô phỏng điều phối:';
 
             Swal.fire({
                 title: title,
@@ -405,10 +405,11 @@
                 showCancelButton: true,
                 confirmButtonColor: '#10b981',
                 cancelButtonText: currentLang === 'en' ? 'Close' : 'Đóng',
-                confirmButtonText: currentLang === 'en' ? 'Confirm Dispatch' : 'Xác nhận Chốt xe'
+                confirmButtonText: currentLang === 'en' ? 'Confirm Dispatch' : 'Xác nhận Chốt xe',
+                preConfirm: () => document.getElementById('driverSelectModal').value
             }).then((res) => {
                 if (res.isConfirmed) {
-                    const val = document.getElementById('driverSelectModal').value.split('|');
+                    const val = res.value.split('|');
                     trip.plate = val[0]; trip.driver = val[1]; trip.truckType = val[2]; trip.status = 'matched';
                     
                     // Update in localStorage if it's a custom trip
@@ -422,7 +423,7 @@
                     }
                     
                     updateQuickStats(); renderTable();
-                    Swal.fire(currentLang==='en'?'Dispatched!':'Đã chốt phương tiện!', currentLang==='en'?`Truck ${trip.plate} is on the way.`:`Xe ${trip.plate} đã nhận lệnh đến Hub.`, 'success');
+                    Swal.fire(currentLang==='en'?'Demo assignment saved':'Đã lưu điều phối mô phỏng', currentLang==='en'?`Selected truck: ${trip.plate}. No dispatch was sent.`:`Xe đã chọn: ${trip.plate}. Chưa gửi lệnh điều phối thực tế.`, 'success');
                 }
             });
         }

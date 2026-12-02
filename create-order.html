@@ -9,6 +9,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <link rel="stylesheet" href="css/main-style.css">
+    <script src="js/main.js" defer></script>
 
     <style>
         .ai-score-ring {
@@ -235,7 +236,7 @@
             const totalTons = totalKg / 1000;
             const goodsVal = totalKg * pricePerKg;
 
-            document.getElementById('calcWeight').value = `${totalKg.toLocaleString('vi-VN')} Kg (${totalTons.toFixed(1)} Tấn)`;
+            document.getElementById('calcWeight').value = `${totalKg.toLocaleString('vi-VN')} Kg (${totalTons.toLocaleString('vi-VN', { maximumFractionDigits: 3 })} Tấn)`;
             document.getElementById('calcGoodsValue').value = `${goodsVal.toLocaleString('vi-VN')} VNĐ`;
 
             const saving = Math.round(totalTons * 240000);
@@ -248,26 +249,28 @@
         }
 
         function selectPoolGroup() {
-            const msg = currentLang === 'en' ? 'System connected you to Group 1.' : 'Hệ thống đã kết nối bạn vào Nhóm 1.';
-            Swal.fire({ icon: 'success', title: currentLang === 'en' ? 'Joined successfully!' : 'Ghép thành công!', text: msg, confirmButtonColor: '#10b981' })
+            const msg = currentLang === 'en' ? 'Demo only: no group membership has been saved.' : 'Đây là chức năng mô phỏng; chưa lưu thông tin tham gia nhóm.';
+            Swal.fire({ icon: 'info', title: currentLang === 'en' ? 'Pooling demo' : 'Mô phỏng ghép tải', text: msg, confirmButtonColor: '#10b981' })
             .then(() => { window.location.href = 'manage-trips.html'; });
         }
 
         function executeCreateOrder() {
             const crop = document.getElementById('cropTypeSelect').value;
             const qty = parseFloat(document.getElementById('itemQuantity').value) || 0;
-            if (qty <= 0) return Swal.fire('Lỗi', 'Nhập số lượng lớn hơn 0', 'error');
+            if (!Number.isSafeInteger(qty) || qty <= 0) return Swal.fire('Lỗi', 'Nhập số kiện nguyên lớn hơn 0', 'error');
 
             const unitKg = parseFloat(document.getElementById('packageSelect').value) || 20;
             const totalTons = (qty * unitKg) / 1000;
+            if (totalTons > 5) return Swal.fire('Lỗi', 'Khối lượng không được vượt quá 5 tấn cho mỗi chuyến.', 'error');
 
             const origin = document.getElementById('originProvince').options[document.getElementById('originProvince').selectedIndex].text;
             const dest = document.getElementById('destinationSelect').options[document.getElementById('destinationSelect').selectedIndex].text;
 
             const newOrder = {
-                tripId: 'TRP-' + Math.floor(1050 + Math.random() * 800),
+                tripId: 'TRP-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8),
+                routeCode: document.getElementById('originProvince').value,
                 from: origin.replace('Hub ', '').trim(), to: dest.split(',')[0].trim(),
-                crop: crop, tons: parseFloat(totalTons.toFixed(1)), maxTons: 5.0, cost: 'Chờ AI báo giá',
+                crop: crop, tons: totalTons, maxTons: 5.0, cost: 'Chờ AI báo giá', status: 'pooling',
                 time: 'Đang xếp tài', creator: 'Tôi (Nông dân)'
             };
 

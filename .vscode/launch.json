@@ -10,7 +10,7 @@
             "type": "chrome",
             "request": "launch",
             "name": "Open create-order.html",
-            "file": "d:\\LOADPOOL\\create-order.html"
+            "file": "${workspaceFolder}/create-order.html"
         }
     ]
-}   
+}
