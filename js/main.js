@@ -51,7 +51,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const main = document.querySelector('.main-content');
     const notice = document.createElement('div');
     notice.className = 'role-preview-notice';
-    notice.textContent = 'Đang xem thử: ' + roleNames[demoRole] + '. Đây là dữ liệu mẫu, chưa có đăng nhập và phân quyền bảo mật.';
+    notice.textContent = sessionStorage.getItem('loadpool_api_token')
+        ? 'Vai trò giao diện: ' + roleNames[demoRole] + '. Nguồn hàng kết nối API; các phần còn lại vẫn là dữ liệu mô phỏng.'
+        : 'Đang xem thử: ' + roleNames[demoRole] + '. Đây là dữ liệu mẫu, chưa có đăng nhập và phân quyền bảo mật.';
     main.prepend(notice);
 
     if (currentPage === 'index.html' && demoRole !== 'admin') {

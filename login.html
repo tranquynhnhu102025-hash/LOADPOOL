@@ -117,15 +117,72 @@
                 </div>
                 <button type="submit" class="submit-btn">Xem giao diện <i class="fa-solid fa-arrow-right ms-2" aria-hidden="true"></i></button>
             </form>
-            <p class="demo-note"><i class="fa-solid fa-circle-info" aria-hidden="true"></i>Chỉ là bản mô phỏng, ai cũng có thể chọn vai trò quản trị. Chưa có đăng nhập, tài khoản hay bảo vệ dữ liệu thực. Không nhập dữ liệu nhạy cảm.</p>
+            <p class="demo-note"><i class="fa-solid fa-circle-info" aria-hidden="true"></i>Chế độ xem thử cho phép tự chọn mọi vai trò và không bảo vệ dữ liệu. Phần đăng nhập API bên dưới chỉ dành cho thử nghiệm; không nhập dữ liệu nhạy cảm.</p>
+            <details class="mt-4">
+                <summary class="fw-bold text-success">Đăng nhập tài khoản thử nghiệm API</summary>
+                <p class="demo-note">Chỉ dùng tài khoản thử nghiệm. Đơn hàng và các màn hình khác vẫn là mô phỏng.</p>
+                <form id="api-login" class="mt-3">
+                    <div class="field"><label class="field-label" for="api-phone">Số điện thoại</label><input id="api-phone" class="form-control" type="tel" autocomplete="username" required></div>
+                    <div class="field"><label class="field-label" for="api-password">Mật khẩu</label><input id="api-password" class="form-control" type="password" autocomplete="current-password" required></div>
+                    <button class="submit-btn" type="submit">Đăng nhập thử nghiệm</button>
+                    <p id="api-login-error" class="text-danger mt-2 mb-0" role="alert"></p>
+                </form>
+            </details>
+            <details class="mt-3">
+                <summary class="fw-bold text-success">Tạo tài khoản thử nghiệm API</summary>
+                <form id="api-register" class="mt-3">
+                    <div class="field"><label class="field-label" for="register-name">Họ và tên</label><input id="register-name" class="form-control" maxlength="100" required></div>
+                    <div class="field"><label class="field-label" for="register-phone">Số điện thoại</label><input id="register-phone" class="form-control" type="tel" pattern="0[0-9]{9}" required></div>
+                    <div class="field"><label class="field-label" for="register-password">Mật khẩu (từ 12 ký tự)</label><input id="register-password" class="form-control" type="password" minlength="12" maxlength="128" autocomplete="new-password" required></div>
+                    <div class="field"><label class="field-label" for="register-role">Vai trò</label><select id="register-role" class="form-select"><option value="farmer">Nông dân</option><option value="merchant">Thương lái</option><option value="driver">Tài xế</option></select></div>
+                    <button class="submit-btn" type="submit">Tạo tài khoản thử nghiệm</button><p id="api-register-message" class="mt-2 mb-0" role="status"></p>
+                </form>
+            </details>
         </section>
     </main>
     <footer class="site-footer"><span>© LOADPOOL</span><span>Kết nối hàng hóa, kết nối hành trình.</span></footer>
+    <script src="js/api-config.js"></script>
     <script>
         document.getElementById('preview-form').addEventListener('submit', event => {
             event.preventDefault();
             sessionStorage.setItem('loadpool_demo_role', document.getElementById('preview-role').value);
+            sessionStorage.removeItem('loadpool_api_token');
             location.href = 'index.html';
+        });
+        document.getElementById('api-login').addEventListener('submit', async event => {
+            event.preventDefault();
+            const error = document.getElementById('api-login-error');
+            error.textContent = '';
+            if (!window.LOADPOOL_API_BASE) { error.textContent = 'Chưa cấu hình địa chỉ API.'; return; }
+            try {
+                const response = await fetch(window.LOADPOOL_API_BASE + '/api/auth/login', {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ phone: document.getElementById('api-phone').value, password: document.getElementById('api-password').value })
+                });
+                const result = await response.json();
+                if (!response.ok) { error.textContent = result.error || 'Không thể đăng nhập.'; return; }
+                sessionStorage.setItem('loadpool_api_token', result.token);
+                sessionStorage.setItem('loadpool_demo_role', result.user.role);
+                location.href = result.user.role === 'driver' ? 'driver-portal.html' : 'community-pool.html';
+            } catch { error.textContent = 'Không thể kết nối máy chủ. Vui lòng thử lại.'; }
+        });
+        document.getElementById('api-register').addEventListener('submit', async event => {
+            event.preventDefault();
+            const message = document.getElementById('api-register-message');
+            message.textContent = '';
+            if (!window.LOADPOOL_API_BASE) { message.textContent = 'Chưa cấu hình địa chỉ API.'; return; }
+            try {
+                const response = await fetch(window.LOADPOOL_API_BASE + '/api/auth/register', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
+                    name: document.getElementById('register-name').value,
+                    phone: document.getElementById('register-phone').value,
+                    password: document.getElementById('register-password').value,
+                    role: document.getElementById('register-role').value
+                }) });
+                const result = await response.json();
+                if (!response.ok) { message.textContent = result.error || 'Không thể tạo tài khoản.'; return; }
+                event.target.reset();
+                message.textContent = 'Đã tạo tài khoản thử nghiệm. Bạn có thể đăng nhập ở phần bên trên.';
+            } catch { message.textContent = 'Không thể kết nối máy chủ. Vui lòng thử lại.'; }
         });
     </script>
 </body>

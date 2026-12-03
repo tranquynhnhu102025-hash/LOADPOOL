@@ -23,8 +23,13 @@ Không đưa `.env`, mật khẩu hoặc URI có thông tin xác thực vào Git
 | GET | `/api/auth/me` | Xem tên và vai trò của phiên |
 | POST | `/api/auth/logout` | Thu hồi phiên hiện tại |
 | GET | `/api/admin/users` | Admin xem tối đa 100 tài khoản, chỉ gồm ID, tên và vai trò |
+| GET | `/api/harvests` | Nông dân xem nguồn hàng của mình; thương lái và admin xem hàng còn trống |
+| POST | `/api/harvests` | Nông dân đăng nguồn hàng với `crop`, `quantityKg`, `location`, `harvestDate` (YYYY-MM-DD) |
+| POST | `/api/harvests/:id/reserve` | Thương lái giữ chỗ một nguồn hàng còn trống |
 
-Các API bảo vệ yêu cầu `Authorization: Bearer <token>`. Mật khẩu tối thiểu 12 ký tự, được băm bằng scrypt; token ngẫu nhiên được băm trước khi lưu, có hạn 8 giờ và được kiểm tra hạn tại mỗi yêu cầu. Các số điện thoại hiện yêu cầu 10 chữ số, bắt đầu bằng 0. Chưa xác minh quyền sở hữu số điện thoại.
+Các API bảo vệ yêu cầu `Authorization: Bearer <token>`. Mật khẩu tối thiểu 12 ký tự, được băm bằng scrypt; token ngẫu nhiên được băm trước khi lưu, có hạn 8 giờ và được kiểm tra hạn tại mỗi yêu cầu. Các số điện thoại hiện yêu cầu 10 chữ số, bắt đầu bằng 0. Chưa xác minh quyền sở hữu số điện thoại. Giữ chỗ sử dụng cập nhật điều kiện trong MongoDB để một nguồn hàng chỉ được giữ bởi một thương lái; đây chưa phải xác nhận mua bán hay thanh toán, chưa có quy trình hủy giữ chỗ hoặc liên hệ.
+
+Khi chạy frontend qua HTTP trên localhost, trang tài khoản có thể đăng ký và đăng nhập thử nghiệm để dùng chức năng nguồn hàng. Khi triển khai, cấu hình URL công khai của API Render trong `js/api-config.js` và origin frontend trong `FRONTEND_ORIGINS`. Phiên hiện lưu token ở sessionStorage cho bản thử nghiệm; cần hoàn thiện bảo vệ XSS và lựa chọn cơ chế phiên trước khi dùng thật. Các trang còn lại vẫn sử dụng dữ liệu mô phỏng.
 
 Đăng ký công khai không thể chọn vai trò admin. Để tạo admin đầu tiên, chạy `npm run create-admin` trong môi trường tin cậy với `ADMIN_NAME`, `ADMIN_PHONE`, `ADMIN_PASSWORD` và các biến MongoDB đã được thiết lập. Không ghi mật khẩu vào mã nguồn, lịch sử shell hoặc log; xóa các biến admin sau khi sử dụng. Script chỉ tạo tài khoản mới, không nâng quyền tài khoản đã tồn tại.
 
@@ -34,7 +39,7 @@ Tạo Web Service với root directory `backend`, build command `npm ci`, start 
 
 ## Trước khi vận hành
 
-- Kết nối giao diện thật với API; hiện giao diện lựa chọn vai trò chỉ dùng sessionStorage và không bảo vệ quyền.
+- Kết nối các chức năng còn lại với API; giao diện lựa chọn vai trò xem thử vẫn chỉ dùng sessionStorage và không bảo vệ quyền.
 - Thống nhất quy trình tạo/thu hồi admin, xác minh số điện thoại, khôi phục mật khẩu, khóa tài khoản và kiểm tra bảo mật.
 - Chọn cách quản lý token phía frontend, chống XSS, quản lý hết phiên và lưu trữ phù hợp; không đưa token vào URL.
 - Thay bộ giới hạn yêu cầu lưu trong bộ nhớ bằng giải pháp chia sẻ giữa các instance, có chính sách bảo vệ đăng nhập phù hợp.

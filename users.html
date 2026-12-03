@@ -161,7 +161,7 @@
         }
         function logoutUser() {
             Swal.fire({ title: 'Đang đăng xuất...', timer: 1000, didOpen: () => { Swal.showLoading() } })
-            .then(() => { sessionStorage.removeItem('loadpool_demo_role'); window.location.href = 'login.html'; });
+            .then(() => { sessionStorage.removeItem('loadpool_demo_role'); sessionStorage.removeItem('loadpool_api_token'); window.location.href = 'login.html'; });
         }
         let currentLang = 'vi';
         function setLang(lang) {

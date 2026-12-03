@@ -9,7 +9,9 @@ export async function connectDatabase(config) {
     await Promise.all([
       db.collection('users').createIndex({ phone: 1 }, { unique: true }),
       db.collection('sessions').createIndex({ tokenHash: 1 }, { unique: true }),
-      db.collection('sessions').createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 })
+      db.collection('sessions').createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
+      db.collection('harvests').createIndex({ status: 1, harvestDate: 1 }),
+      db.collection('harvests').createIndex({ farmerId: 1, harvestDate: 1 })
     ]);
     return { client, db };
   } catch (error) {

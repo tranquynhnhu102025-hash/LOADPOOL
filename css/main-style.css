@@ -19,6 +19,7 @@ body {
 .role-preview-notice { padding: 10px 14px; margin-bottom: 18px; border: 1px solid #cfe4d3; border-radius: 8px; background: #eef8ef; color: #245c34; font-size: .9rem; }
 .trip-readonly .trip-actions button[onclick^="assignDriver"], .trip-readonly .trip-actions button[onclick^="cancelTrip"], .trip-readonly .card-footer button, .trip-readonly .admin-profile { display: none !important; }
 #advisorInputForm [hidden] { display: none !important; }
+#harvest-form[hidden] { display: none !important; }
 #advisorInputForm .form-control, #advisorInputForm .form-select { min-height: 48px; font-size: 1rem; }
 .sidebar { 
     min-height: 100vh; 

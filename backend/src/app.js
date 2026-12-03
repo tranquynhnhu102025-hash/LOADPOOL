@@ -15,6 +15,7 @@ export function createApp({ db, origins = [], production = false }) {
   const authLimit = rateLimit({ windowMs: 15 * 60 * 1000, limit: 20, standardHeaders: 'draft-8', legacyHeaders: false });
   const users = db.collection('users');
   const sessions = db.collection('sessions');
+  const harvests = db.collection('harvests');
 
   app.get('/health', async (_req, res, next) => {
     try { await db.command({ ping: 1 }); res.json({ status: 'ok' }); } catch (error) { next(error); }
@@ -71,6 +72,34 @@ export function createApp({ db, origins = [], production = false }) {
   app.get('/api/auth/me', authenticate, (req, res) => { res.set('Cache-Control', 'no-store').json({ user: publicUser(req.user) }); });
   app.post('/api/auth/logout', authenticate, async (req, res, next) => {
     try { await sessions.deleteOne({ tokenHash: req.sessionHash }); res.status(204).end(); } catch (error) { next(error); }
+  });
+  app.get('/api/harvests', authenticate, requireRole('farmer', 'merchant', 'admin'), async (req, res, next) => {
+    try {
+      const query = req.user.role === 'farmer' ? { farmerId: req.user._id } : { status: 'available' };
+      const items = await harvests.find(query, { projection: { crop: 1, quantityKg: 1, location: 1, harvestDate: 1, status: 1, createdAt: 1 } }).sort({ harvestDate: 1, _id: 1 }).limit(100).toArray();
+      res.set('Cache-Control', 'no-store').json({ items: items.map(item => ({ id: String(item._id), crop: item.crop, quantityKg: item.quantityKg, location: item.location, harvestDate: item.harvestDate, status: item.status })) });
+    } catch (error) { next(error); }
+  });
+  app.post('/api/harvests', authenticate, requireRole('farmer'), async (req, res, next) => {
+    try {
+      const { crop, quantityKg, location, harvestDate } = req.body || {};
+      const dateValid = typeof harvestDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(harvestDate) && !Number.isNaN(Date.parse(harvestDate)) && new Date(harvestDate).toISOString().slice(0, 10) === harvestDate;
+      if (typeof crop !== 'string' || crop.trim().length < 2 || crop.trim().length > 80 ||
+          typeof location !== 'string' || location.trim().length < 2 || location.trim().length > 120 ||
+          !Number.isSafeInteger(quantityKg) || quantityKg < 1 || quantityKg > 1000000 || !dateValid ||
+          harvestDate < new Date().toISOString().slice(0, 10)) return res.status(400).json({ error: 'Vui lòng nhập loại hàng, nơi thu hoạch, số kg và ngày thu hoạch hợp lệ.' });
+      const item = { crop: crop.trim(), quantityKg, location: location.trim(), harvestDate, farmerId: req.user._id, status: 'available', createdAt: new Date() };
+      const result = await harvests.insertOne(item);
+      res.status(201).json({ item: { id: String(result.insertedId), crop: item.crop, quantityKg: item.quantityKg, location: item.location, harvestDate: item.harvestDate, status: item.status } });
+    } catch (error) { next(error); }
+  });
+  app.post('/api/harvests/:id/reserve', authenticate, requireRole('merchant'), async (req, res, next) => {
+    try {
+      if (!/^[0-9a-f]{24}$/i.test(req.params.id)) return res.status(400).json({ error: 'Mã nguồn hàng không hợp lệ.' });
+      const result = await harvests.updateOne({ _id: new ObjectId(req.params.id), status: 'available' }, { $set: { status: 'reserved', merchantId: req.user._id, reservedAt: new Date() } });
+      if (!result.modifiedCount) return res.status(409).json({ error: 'Nguồn hàng không còn sẵn để giữ chỗ.' });
+      res.json({ status: 'reserved', message: 'Đã ghi nhận giữ chỗ; hai bên cần xác nhận giao dịch.' });
+    } catch (error) { next(error); }
   });
   app.get('/api/admin/users', authenticate, requireRole('admin'), async (_req, res, next) => {
     try {
