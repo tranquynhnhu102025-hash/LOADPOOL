@@ -4,6 +4,7 @@ import helmet from 'helmet';
 import { rateLimit } from 'express-rate-limit';
 import { ObjectId } from 'mongodb';
 import { hashPassword, verifyPassword, publicRoles, publicUser, newToken, tokenHash } from './security.js';
+import { mountAssistRoutes } from './assist.js';
 
 export function createApp({ db, origins = [], production = false }) {
   const app = express();
@@ -107,6 +108,141 @@ export function createApp({ db, origins = [], production = false }) {
       res.set('Cache-Control', 'no-store').json({ users: records.map(publicUser) });
     } catch (error) { next(error); }
   });
+  app.get('/api/admin/driver-verifications', authenticate, requireRole('admin'), async (_req, res, next) => {
+    try {
+      const entries = await db.collection('driverVerification').find({ status: 'pending' }, { projection: { driverId: 1, status: 1, createdAt: 1 } }).sort({ createdAt: 1, _id: 1 }).limit(100).toArray();
+      const drivers = await users.find({ _id: { $in: entries.map(entry => entry.driverId) }, role: 'driver' }, { projection: { name: 1 } }).toArray();
+      const names = new Map(drivers.map(driver => [String(driver._id), driver.name]));
+      res.set('Cache-Control', 'no-store').json({ requests: entries.filter(entry => names.has(String(entry.driverId))).map(entry => ({ driverId: String(entry.driverId), name: names.get(String(entry.driverId)), status: entry.status, createdAt: entry.createdAt })) });
+    } catch (error) { next(error); }
+  });
+  app.get('/api/driver-verification', authenticate, requireRole('driver'), async (req, res, next) => {
+    try {
+      const entry = await db.collection('driverVerification').findOne({ driverId: req.user._id });
+      res.set('Cache-Control', 'no-store').json({ status: entry?.status || 'not_requested' });
+    } catch (error) { next(error); }
+  });
+  app.post('/api/driver-verification', authenticate, requireRole('driver'), async (req, res, next) => {
+    try {
+      await db.collection('driverVerification').updateOne({ driverId: req.user._id }, { $setOnInsert: { driverId: req.user._id, status: 'pending', createdAt: new Date() } }, { upsert: true });
+      const entry = await db.collection('driverVerification').findOne({ driverId: req.user._id });
+      res.json({ status: entry.status });
+    } catch (error) { next(error); }
+  });
+  const trips = db.collection('trips');
+  const fields = ['origin', 'destination', 'crop', 'storage'];
+  const normalize = value => typeof value === 'string' ? value.normalize('NFC').trim().replace(/\s+/g, ' ').toLocaleLowerCase('vi') : '';
+  const tripView = (trip, user) => ({
+    id: String(trip._id), origin: trip.origin, destination: trip.destination, crop: trip.crop,
+    storage: trip.storage, departureAt: trip.departureAt, capacityKg: trip.capacityKg,
+    remainingKg: trip.remainingKg, status: trip.status || 'open',
+    history: (trip.history || []).map(entry => ({ status: entry.status, at: entry.at })),
+    myBookedKg: trip.bookings?.find(booking => booking.farmerId.equals(user._id))?.quantityKg || 0,
+    myBookingStatus: trip.bookings?.find(booking => booking.farmerId.equals(user._id)) ? (trip.bookings.find(booking => booking.farmerId.equals(user._id)).status || 'pending') : null,
+    ...(user.role === 'driver' && trip.driverId.equals(user._id) ? { bookings: (trip.bookings || []).map(booking => ({ farmerId: String(booking.farmerId), quantityKg: booking.quantityKg, status: booking.status || 'pending' })) } : {})
+  });
+  app.get('/api/trips', authenticate, async (req, res, next) => {
+    try {
+      const query = req.user.role === 'driver' ? { driverId: req.user._id } : { status: { $in: ['open', null] }, departureAt: { $gt: new Date() }, remainingKg: { $gt: 0 } };
+      for (const key of fields) {
+        const value = req.query[key];
+        if (value === undefined || value === '') continue;
+        if (typeof value !== 'string' || value.length > 120 || !normalize(value)) return res.status(400).json({ error: 'Điều kiện tìm chuyến không hợp lệ.' });
+        query[key + 'Key'] = { $regex: normalize(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') };
+      }
+      if (req.query.quantityKg !== undefined && req.query.quantityKg !== '') {
+        const quantity = Number(req.query.quantityKg);
+        if (typeof req.query.quantityKg !== 'string' || !/^\d+$/.test(req.query.quantityKg) || !Number.isSafeInteger(quantity) || quantity < 1 || quantity > 100000) return res.status(400).json({ error: 'Số kg không hợp lệ.' });
+        query.remainingKg = { $gte: quantity };
+      }
+      if (req.query.from !== undefined || req.query.to !== undefined) {
+        if (typeof req.query.from !== 'string' || typeof req.query.to !== 'string' || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(req.query.from) || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(req.query.to)) return res.status(400).json({ error: 'Ngày tìm kiếm không hợp lệ.' });
+        const from = new Date(req.query.from), to = new Date(req.query.to);
+        if (!Number.isFinite(from.getTime()) || !Number.isFinite(to.getTime()) || to <= from || to - from > 90000000) return res.status(400).json({ error: 'Ngày tìm kiếm không hợp lệ.' });
+        query.departureAt = { $gte: from > new Date() ? from : new Date(), $lt: to };
+      }
+      const projection = req.user.role === 'driver' ? {} : { origin: 1, destination: 1, crop: 1, storage: 1, departureAt: 1, capacityKg: 1, remainingKg: 1, status: 1, history: 1, driverId: 1, bookings: { $elemMatch: { farmerId: req.user._id } } };
+      const records = await trips.find(query, { projection }).sort({ departureAt: 1 }).limit(100).toArray();
+      res.set('Cache-Control', 'no-store').json({ trips: records.map(trip => tripView(trip, req.user)) });
+    } catch (error) { next(error); }
+  });
+  app.get('/api/trips/mine', authenticate, async (req, res, next) => {
+    try {
+      const query = req.user.role === 'driver' ? { driverId: req.user._id } : req.user.role === 'admin' ? {} : { 'bookings.farmerId': req.user._id };
+      const projection = req.user.role === 'driver' ? {} : { origin: 1, destination: 1, crop: 1, storage: 1, departureAt: 1, capacityKg: 1, remainingKg: 1, status: 1, history: 1, driverId: 1, bookings: { $elemMatch: { farmerId: req.user._id } } };
+      const records = await trips.find(query, { projection }).sort({ departureAt: -1 }).limit(100).toArray();
+      res.set('Cache-Control', 'no-store').json({ trips: records.map(trip => tripView(trip, req.user)) });
+    } catch (error) { next(error); }
+  });
+  app.post('/api/trips', authenticate, requireRole('driver'), async (req, res, next) => {
+    try {
+      const input = req.body || {};
+      if (fields.some(key => !normalize(input[key]) || input[key].length > 120) ||
+          !Number.isSafeInteger(input.capacityKg) || input.capacityKg < 1 || input.capacityKg > 100000 ||
+          typeof input.departureAt !== 'string' || !/(?:Z|[+-]\d\d:\d\d)$/.test(input.departureAt) ||
+          !(new Date(input.departureAt) > new Date()) || normalize(input.origin) === normalize(input.destination)) {
+        return res.status(400).json({ error: 'Kiểm tra tuyến đường, mặt hàng, cách bảo quản, tải trọng và giờ khởi hành.' });
+      }
+      const trip = { driverId: req.user._id, capacityKg: input.capacityKg, remainingKg: input.capacityKg, departureAt: new Date(input.departureAt), status: 'open', bookings: [], createdAt: new Date() };
+      for (const key of fields) { trip[key] = input[key].trim(); trip[key + 'Key'] = normalize(input[key]); }
+      const result = await trips.insertOne(trip);
+      return res.status(201).json({ trip: tripView({ ...trip, _id: result.insertedId }, req.user) });
+    } catch (error) { return next(error); }
+  });
+  app.post('/api/trips/:id/book', authenticate, requireRole('farmer'), async (req, res, next) => {
+    try {
+      const input = req.body || {};
+      if (!/^[0-9a-f]{24}$/i.test(req.params.id) || fields.some(key => !normalize(input[key]) || input[key].length > 120) ||
+          !Number.isSafeInteger(input.quantityKg) || input.quantityKg < 1 || input.quantityKg > 100000) return res.status(400).json({ error: 'Thông tin đặt chỗ không hợp lệ.' });
+      const query = { _id: new ObjectId(req.params.id), status: { $in: ['open', null] }, departureAt: { $gt: new Date() }, remainingKg: { $gte: input.quantityKg }, 'bookings.farmerId': { $ne: req.user._id } };
+      for (const key of fields) query[key + 'Key'] = normalize(input[key]);
+      const updated = await trips.findOneAndUpdate(query, { $inc: { remainingKg: -input.quantityKg }, $push: { bookings: { farmerId: req.user._id, quantityKg: input.quantityKg, status: 'pending', bookedAt: new Date() } } }, { returnDocument: 'after' });
+      if (!updated) return res.status(409).json({ error: 'Chuyến không còn phù hợp, không đủ chỗ hoặc bạn đã đặt. Vui lòng kiểm tra lại.' });
+      return res.status(201).json({ trip: tripView(updated, req.user) });
+    } catch (error) { return next(error); }
+  });
+  app.post('/api/trips/:id/bookings/:farmerId/decision', authenticate, requireRole('driver'), async (req, res, next) => {
+    try {
+      if (!/^[0-9a-f]{24}$/i.test(req.params.id) || !/^[0-9a-f]{24}$/i.test(req.params.farmerId) || !['accepted', 'rejected'].includes(req.body?.decision)) return res.status(400).json({ error: 'Yêu cầu không hợp lệ.' });
+      const id = new ObjectId(req.params.id), farmerId = new ObjectId(req.params.farmerId);
+      const trip = await trips.findOne({ _id: id, driverId: req.user._id });
+      const booking = trip?.bookings?.find(item => item.farmerId.equals(farmerId) && (!item.status || item.status === 'pending'));
+      if (!booking) return res.status(409).json({ error: 'Yêu cầu không còn chờ xác nhận.' });
+      const filter = { _id: id, driverId: req.user._id, status: { $in: ['open', null] }, bookings: { $elemMatch: { farmerId, status: { $in: ['pending', null] } } } };
+      const update = { $set: { 'bookings.$.status': req.body.decision } };
+      if (req.body.decision === 'rejected') update.$inc = { remainingKg: booking.quantityKg };
+      const result = await trips.updateOne(filter, update);
+      if (!result.modifiedCount) return res.status(409).json({ error: 'Yêu cầu đã thay đổi.' });
+      res.json({ status: req.body.decision });
+    } catch (error) { next(error); }
+  });
+  app.post('/api/trips/:id/cancel-booking', authenticate, requireRole('farmer'), async (req, res, next) => {
+    try {
+      if (!/^[0-9a-f]{24}$/i.test(req.params.id)) return res.status(400).json({ error: 'Mã chuyến không hợp lệ.' });
+      const id = new ObjectId(req.params.id);
+      const trip = await trips.findOne({ _id: id });
+      const booking = trip?.bookings?.find(item => item.farmerId.equals(req.user._id) && (!item.status || item.status === 'pending'));
+      if (!booking) return res.status(409).json({ error: 'Chỉ có thể hủy yêu cầu đang chờ xác nhận.' });
+      const result = await trips.updateOne({ _id: id, status: { $in: ['open', null] }, bookings: { $elemMatch: { farmerId: req.user._id, status: { $in: ['pending', null] } } } }, { $set: { 'bookings.$.status': 'cancelled' }, $inc: { remainingKg: booking.quantityKg } });
+      if (!result.modifiedCount) return res.status(409).json({ error: 'Yêu cầu đã thay đổi.' });
+      res.json({ status: 'cancelled' });
+    } catch (error) { next(error); }
+  });
+  app.post('/api/trips/:id/status', authenticate, requireRole('driver'), async (req, res, next) => {
+    try {
+      const transitions = { pickup: 'open', transit: 'pickup', completed: 'transit' };
+      const target = req.body?.status;
+      if (!/^[0-9a-f]{24}$/i.test(req.params.id) || !Object.hasOwn(transitions, target)) return res.status(400).json({ error: 'Trạng thái không hợp lệ.' });
+      const filter = { _id: new ObjectId(req.params.id), driverId: req.user._id, status: target === 'pickup' ? { $in: ['open', null] } : transitions[target] };
+      if (target === 'pickup') {
+        filter.bookings = { $not: { $elemMatch: { status: { $in: ['pending', null] } } }, $elemMatch: { status: 'accepted' } };
+      }
+      const result = await trips.updateOne(filter, { $set: { status: target }, $push: { history: { status: target, at: new Date() } } });
+      if (!result.modifiedCount) return res.status(409).json({ error: 'Không thể cập nhật. Hãy xác nhận yêu cầu đang chờ và kiểm tra trạng thái chuyến.' });
+      res.json({ status: target });
+    } catch (error) { next(error); }
+  });
+  mountAssistRoutes(app, { authenticate, requireRole });
   app.use((_req, res) => res.status(404).json({ error: 'Không tìm thấy đường dẫn.' }));
   app.use((error, _req, res, _next) => {
     if (error.type === 'entity.parse.failed') return res.status(400).json({ error: 'Dữ liệu JSON không hợp lệ.' });

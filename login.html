@@ -102,49 +102,55 @@
         </section>
 
         <section class="account-card" aria-labelledby="account-title">
-            <div class="card-kicker">Bản xem thử LOADPOOL</div>
-            <h2 id="account-title">Chọn vai trò để xem</h2>
-            <p class="card-copy">Khám phá giao diện dành cho từng người dùng.</p>
-            <form id="preview-form">
+            <h2 id="account-title">Đăng nhập LOADPOOL</h2>
+            <form id="api-login" class="mt-3">
+                    <div class="field"><label class="field-label" for="api-phone">Số điện thoại</label><input id="api-phone" class="form-control" type="tel" autocomplete="username" required></div>
+                    <div class="field"><label class="field-label" for="api-password">Mật khẩu</label><input id="api-password" class="form-control" type="password" autocomplete="current-password" required></div>
+                    <button class="submit-btn" type="submit">Đăng nhập thử nghiệm</button>
+                    <p id="api-login-error" class="text-danger mt-2 mb-0" role="alert"></p>
+                </form>
+            <details class="mt-3">
+                <summary class="fw-bold text-success">Tạo tài khoản</summary>
+                <form id="api-register" class="mt-3">
+                    <div class="field"><label class="field-label" for="register-name">Họ và tên</label><input id="register-name" class="form-control" maxlength="100" required></div>
+                    <div class="field"><label class="field-label" for="register-phone">Số điện thoại</label><input id="register-phone" class="form-control" type="tel" pattern="0[0-9]{9}" required></div>
+                    <div class="field"><label class="field-label" for="register-password">Mật khẩu (từ 12 ký tự)</label><input id="register-password" class="form-control" type="password" minlength="12" maxlength="128" autocomplete="new-password" required></div>
+                    <div class="field"><label class="field-label" for="register-role">Vai trò</label><select id="register-role" class="form-select"><option value="farmer">Nông dân</option><option value="merchant">Thương lái</option><option value="driver">Tài xế</option></select></div>
+                    <button class="submit-btn" type="submit">Tạo tài khoản</button><p id="api-register-message" class="mt-2 mb-0" role="status"></p>
+                </form>
+            </details>
+        <details class="mt-3"><summary>Xem thử trước khi đăng ký</summary>            <form id="preview-form">
                 <div class="field">
                     <label class="field-label" for="preview-role">Bạn muốn xem giao diện nào?</label>
                     <select id="preview-role" class="form-select">
                         <option value="farmer">Nông dân — gửi nông sản</option>
                         <option value="merchant">Thương lái — nhận nông sản</option>
                         <option value="driver">Tài xế — vận chuyển hàng</option>
-                        <option value="admin">Quản trị viên — quản lý hệ thống</option>
                     </select>
                 </div>
                 <button type="submit" class="submit-btn">Xem giao diện <i class="fa-solid fa-arrow-right ms-2" aria-hidden="true"></i></button>
             </form>
-            <p class="demo-note"><i class="fa-solid fa-circle-info" aria-hidden="true"></i>Chế độ xem thử cho phép tự chọn mọi vai trò và không bảo vệ dữ liệu. Phần đăng nhập API bên dưới chỉ dành cho thử nghiệm; không nhập dữ liệu nhạy cảm.</p>
-            <details class="mt-4">
-                <summary class="fw-bold text-success">Đăng nhập tài khoản thử nghiệm API</summary>
-                <p class="demo-note">Chỉ dùng tài khoản thử nghiệm. Đơn hàng và các màn hình khác vẫn là mô phỏng.</p>
-                <form id="api-login" class="mt-3">
-                    <div class="field"><label class="field-label" for="api-phone">Số điện thoại</label><input id="api-phone" class="form-control" type="tel" autocomplete="username" required></div>
-                    <div class="field"><label class="field-label" for="api-password">Mật khẩu</label><input id="api-password" class="form-control" type="password" autocomplete="current-password" required></div>
-                    <button class="submit-btn" type="submit">Đăng nhập thử nghiệm</button>
-                    <p id="api-login-error" class="text-danger mt-2 mb-0" role="alert"></p>
-                </form>
-            </details>
-            <details class="mt-3">
-                <summary class="fw-bold text-success">Tạo tài khoản thử nghiệm API</summary>
-                <form id="api-register" class="mt-3">
-                    <div class="field"><label class="field-label" for="register-name">Họ và tên</label><input id="register-name" class="form-control" maxlength="100" required></div>
-                    <div class="field"><label class="field-label" for="register-phone">Số điện thoại</label><input id="register-phone" class="form-control" type="tel" pattern="0[0-9]{9}" required></div>
-                    <div class="field"><label class="field-label" for="register-password">Mật khẩu (từ 12 ký tự)</label><input id="register-password" class="form-control" type="password" minlength="12" maxlength="128" autocomplete="new-password" required></div>
-                    <div class="field"><label class="field-label" for="register-role">Vai trò</label><select id="register-role" class="form-select"><option value="farmer">Nông dân</option><option value="merchant">Thương lái</option><option value="driver">Tài xế</option></select></div>
-                    <button class="submit-btn" type="submit">Tạo tài khoản thử nghiệm</button><p id="api-register-message" class="mt-2 mb-0" role="status"></p>
-                </form>
-            </details>
-        </section>
+            <p class="demo-note"><i class="fa-solid fa-circle-info" aria-hidden="true"></i>Chế độ xem thử không phải tài khoản thật và không lưu dữ liệu chuyến.</p>
+</details></section>
     </main>
     <footer class="site-footer"><span>© LOADPOOL</span><span>Kết nối hàng hóa, kết nối hành trình.</span></footer>
     <script src="js/api-config.js"></script>
     <script>
-        document.getElementById('preview-form').addEventListener('submit', event => {
+        if (new URLSearchParams(location.search).get('session') === 'expired') {
+            document.getElementById('api-login-error').textContent = 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.';
+        }
+        document.getElementById('preview-form').addEventListener('submit', async event => {
             event.preventDefault();
+            const token = sessionStorage.getItem('loadpool_api_token');
+            if (token) {
+                try {
+                    const response = await fetch(window.LOADPOOL_API_BASE + '/api/auth/logout', { method: 'POST', headers: { Authorization: 'Bearer ' + token } });
+                    if (!response.ok && response.status !== 401) throw new Error();
+                } catch {
+                    document.getElementById('api-login-error').textContent = 'Không thể đóng phiên hiện tại. Vui lòng kiểm tra kết nối.';
+                    return;
+                }
+            }
             sessionStorage.setItem('loadpool_demo_role', document.getElementById('preview-role').value);
             sessionStorage.removeItem('loadpool_api_token');
             location.href = 'index.html';
@@ -161,9 +167,20 @@
                 });
                 const result = await response.json();
                 if (!response.ok) { error.textContent = result.error || 'Không thể đăng nhập.'; return; }
+                const previousToken = sessionStorage.getItem('loadpool_api_token');
+                if (previousToken) {
+                    try {
+                        const logout = await fetch(window.LOADPOOL_API_BASE + '/api/auth/logout', { method: 'POST', headers: { Authorization: 'Bearer ' + previousToken } });
+                        if (!logout.ok && logout.status !== 401) throw new Error();
+                    } catch {
+                        await fetch(window.LOADPOOL_API_BASE + '/api/auth/logout', { method: 'POST', headers: { Authorization: 'Bearer ' + result.token } }).catch(() => {});
+                        error.textContent = 'Không thể đóng phiên trước. Vui lòng thử lại.';
+                        return;
+                    }
+                }
                 sessionStorage.setItem('loadpool_api_token', result.token);
                 sessionStorage.setItem('loadpool_demo_role', result.user.role);
-                location.href = result.user.role === 'driver' ? 'driver-portal.html' : 'community-pool.html';
+                location.href = 'index.html';
             } catch { error.textContent = 'Không thể kết nối máy chủ. Vui lòng thử lại.'; }
         });
         document.getElementById('api-register').addEventListener('submit', async event => {

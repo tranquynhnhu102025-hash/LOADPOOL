@@ -26,6 +26,8 @@ Không đưa `.env`, mật khẩu hoặc URI có thông tin xác thực vào Git
 | GET | `/api/harvests` | Nông dân xem nguồn hàng của mình; thương lái và admin xem hàng còn trống |
 | POST | `/api/harvests` | Nông dân đăng nguồn hàng với `crop`, `quantityKg`, `location`, `harvestDate` (YYYY-MM-DD) |
 | POST | `/api/harvests/:id/reserve` | Thương lái giữ chỗ một nguồn hàng còn trống |
+| POST | `/api/assist/voice` | Nông dân gửi âm thanh để nhận bản nháp; không tự tạo đơn |
+| POST | `/api/assist/distance` | Nông dân hoặc tài xế tính quãng đường theo địa chỉ |
 
 Các API bảo vệ yêu cầu `Authorization: Bearer <token>`. Mật khẩu tối thiểu 12 ký tự, được băm bằng scrypt; token ngẫu nhiên được băm trước khi lưu, có hạn 8 giờ và được kiểm tra hạn tại mỗi yêu cầu. Các số điện thoại hiện yêu cầu 10 chữ số, bắt đầu bằng 0. Chưa xác minh quyền sở hữu số điện thoại. Giữ chỗ sử dụng cập nhật điều kiện trong MongoDB để một nguồn hàng chỉ được giữ bởi một thương lái; đây chưa phải xác nhận mua bán hay thanh toán, chưa có quy trình hủy giữ chỗ hoặc liên hệ.
 
@@ -36,6 +38,10 @@ Khi chạy frontend qua HTTP trên localhost, trang tài khoản có thể đăn
 ## Cấu hình Render
 
 Tạo Web Service với root directory `backend`, build command `npm ci`, start command `npm start`, health check path `/health`. Đặt `NODE_ENV=production`, `MONGODB_URI`, `MONGODB_DB` và `FRONTEND_ORIGINS` trong môi trường Render. Danh sách origin phải là HTTPS và chỉ chứa origin Vercel đáng tin cậy; thiết lập MongoDB Atlas network access phù hợp. Render cung cấp `PORT` và API lắng nghe trên `0.0.0.0`.
+
+Frontend Vercel dùng `vercel.json` và `scripts/build-frontend.cjs` để chỉ xuất các trang, CSS, JavaScript và ảnh vào `dist`; không xuất backend hoặc tệp môi trường. Trước khi triển khai, đặt origin API Render công khai trong `js/api-config.js`, và đặt chính xác origin Vercel vào `FRONTEND_ORIGINS` ở Render. File `render.yaml` là cấu hình Blueprint tùy chọn; cần cung cấp biến bí mật trực tiếp trong Render, không commit. Đây là cấu hình chuẩn bị, chưa phải triển khai đã kiểm thử.
+
+Để dùng giọng nói, cấu hình `OPENAI_API_KEY`, `ANTHROPIC_API_KEY` và `ANTHROPIC_MODEL` ở backend. Âm thanh được gửi tới OpenAI, văn bản được gửi tới Anthropic; kết quả là gợi ý cần người dùng kiểm tra. Để tính đường, bật Google Routes API và cấu hình `GOOGLE_MAPS_API_KEY` ở backend. Khi thiếu khóa, API trả thông báo chưa cấu hình. Giới hạn giọng nói 4 MB, trình duyệt cần cấp quyền micro và môi trường bảo mật (HTTPS hoặc localhost). Các dịch vụ có thể phát sinh phí theo nhà cung cấp.
 
 ## Trước khi vận hành
 

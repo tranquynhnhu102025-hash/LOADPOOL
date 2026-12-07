@@ -1,19 +1,13 @@
-<!DOCTYPE html>
-<html lang="vi">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Cổng Chủ Xe - LOADPOOL</title>
-    
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-    <link rel="stylesheet" href="css/main-style.css">
-    <script src="js/main.js" defer></script>
-</head>
-<body>
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Đăng chuyến còn chỗ · LOADPOOL</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<link rel="stylesheet" href="css/main-style.css"><link rel="stylesheet" href="css/transport.css">
+<script src="js/api-config.js" defer></script><script src="js/main.js" defer></script><script src="js/transport-ui.js" defer></script>
 
-    <nav class="sidebar py-3">
+</head><body>
+<nav class="sidebar py-3">
         <div class="sidebar-brand">
             <img src="assets/Screenshot 2026-10-31 090538.png" alt="LOADPOOL Logo">
         </div>
@@ -27,166 +21,5 @@
         <a href="users.html"><i class="fa-solid fa-users me-3"></i><span class="i18n" data-vi="Đối tác" data-en="Partners">Đối tác</span></a>
         <a href="qc.html"><i class="fa-solid fa-shield-halved me-3"></i><span class="i18n" data-vi="QC & Ví" data-en="QC & Escrow">QC & Ví</span></a>
     </nav>
-
-    <div class="main-content">
-        
-        <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 pb-3 border-bottom gap-2">
-            <div>
-                <h4 class="fw-bold text-dark m-0 i18n" data-vi="Cổng Chủ Xe & Lấp Đầy Chiều Về" data-en="Driver Portal & Backhaul Matching">Cổng Chủ Xe & Lấp Đầy Chiều Về</h4>
-            </div>
-            <div class="d-flex align-items-center gap-2">
-                <div class="btn-group lang-switch shadow-sm me-3" role="group">
-                    <button type="button" id="btn-vi" class="btn btn-success fw-bold" onclick="setLang('vi')">VI</button>
-                    <button type="button" id="btn-en" class="btn btn-light border text-secondary fw-semibold" onclick="setLang('en')">EN</button>
-                </div>
-                <div class="d-flex align-items-center bg-white px-3 py-2 rounded-pill shadow-sm border">
-                    <img src="https://ui-avatars.com/api/?name=Van+An&background=10b981&color=fff" class="rounded-circle me-2" width="32">
-                    <div>
-                        <span class="fw-bold text-dark d-block" style="font-size: 0.85rem; line-height: 1.1;">Nguyễn Văn An</span>
-                        <small class="text-muted i18n" data-vi="Xe 5 Tấn (51C-123.45)" data-en="5T Truck (51C-123.45)" style="font-size: 0.72rem;">Xe 5 Tấn (51C-123.45)</small>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="row g-3 mb-4">
-            <div class="col-md-4">
-                <div class="card card-custom stat-card p-3 h-100">
-                    <small class="text-muted fw-bold d-block mb-1 i18n" data-vi="SỐ DƯ VÍ TÀI XẾ" data-en="DRIVER WALLET BALANCE">SỐ DƯ VÍ TÀI XẾ</small>
-                    <h3 class="fw-bold text-success mb-0" id="driverRevenueVal">0 đ</h3>
-                </div>
-            </div>
-            <div class="col-md-4">
-                <div class="card card-custom stat-card p-3 h-100" style="border-left-color: #3b82f6;">
-                    <small class="text-muted fw-bold d-block mb-1 i18n" data-vi="CHUYẾN ĐÃ NHẬN" data-en="ACCEPTED TRIPS">CHUYẾN ĐÃ NHẬN</small>
-                    <h3 class="fw-bold text-primary mb-0" id="tripCountVal">0 <span class="fs-6 fw-normal text-muted i18n" data-vi="Chuyến" data-en="Trips">Chuyến</span></h3>
-                </div>
-            </div>
-            <div class="col-md-4">
-                <div class="card card-custom stat-card p-3 h-100" style="border-left-color: #f59e0b;">
-                    <small class="text-muted fw-bold d-block mb-1 i18n" data-vi="TRẠNG THÁI XE" data-en="VEHICLE STATUS">TRẠNG THÁI XE</small>
-                    <h3 class="fw-bold text-warning text-dark mb-0"><i class="fa-solid fa-truck-fast me-2"></i><span class="i18n" data-vi="Đang trống" data-en="Available">Đang trống</span></h3>
-                </div>
-            </div>
-        </div>
-
-        <div class="row g-4">
-            <div class="col-lg-5">
-                <div class="card card-custom p-4 h-100 border">
-                    <h5 class="fw-bold text-dark mb-4"><i class="fa-solid fa-satellite-dish text-success me-2"></i><span class="i18n" data-vi="Bật Radar Tìm Hàng" data-en="Turn on Radar">Bật Radar Tìm Hàng</span></h5>
-
-                    <div class="mb-3">
-                        <label class="form-label small fw-bold text-muted i18n" data-vi="Khu vực hiện tại" data-en="Current Area">Khu vực hiện tại</label>
-                        <select class="form-select fw-bold border-success text-success" id="returnFromSelect">
-                            <option value="Chợ Đầu Mối Thủ Đức">Chợ Đầu Mối Thủ Đức, TP.HCM</option>
-                        </select>
-                    </div>
-
-                    <div class="mb-4">
-                        <label class="form-label small fw-bold text-muted i18n" data-vi="Hướng chạy về" data-en="Heading Route">Hướng chạy về</label>
-                        <select class="form-select fw-bold" id="returnToSelect">
-                            <option value="Long An">Tuyến Miền Tây (Long An, Tiền Giang...)</option>
-                        </select>
-                    </div>
-
-                    <button type="button" class="btn btn-success w-100 fw-bold py-3 shadow-sm rounded-pill mt-auto" onclick="broadcastEmptyTruck()">
-                        <i class="fa-solid fa-radar me-2"></i><span class="i18n" data-vi="Quét Lô Hàng Đang Chờ" data-en="Scan Pending Cargo">Quét Lô Hàng Đang Chờ</span>
-                    </button>
-                </div>
-            </div>
-
-            <div class="col-lg-7">
-                <div class="card card-custom p-4 h-100 border">
-                    <h5 class="fw-bold text-dark mb-3"><i class="fa-solid fa-map-location-dot text-danger me-2"></i><span class="i18n" data-vi="Bản Đồ Lấp Đầy Tuyến" data-en="Route Filling Map">Bản Đồ Lấp Đầy Tuyến</span></h5>
-                    
-                    <div id="driverRadarMap" class="mb-4" style="height: 280px; width: 100%; border-radius: 10px; border: 1px solid #e2e8f0; z-index: 1;"></div>
-
-                    <div class="card border border-success bg-success bg-opacity-10 p-3 rounded-3" id="card-batch-1">
-                        <div class="d-flex justify-content-between align-items-center mb-2">
-                            <div>
-                                <span class="badge bg-success me-1 i18n" data-vi="Khớp tuyến 98%" data-en="98% Match">Khớp tuyến 98%</span>
-                                <h6 class="fw-bold text-dark mt-2 mb-0 i18n" data-vi="Chợ Thủ Đức ➔ Hub Tân Thạnh (Long An)" data-en="Thu Duc Market ➔ Tan Thanh Hub">
-                                    Chợ Thủ Đức ➔ Hub Tân Thạnh (Long An)
-                                </h6>
-                            </div>
-                            <h4 class="fw-bold text-success mb-0">2.700.000 đ</h4>
-                        </div>
-                        
-                        <div class="d-flex gap-3 small text-muted mb-3 mt-2">
-                            <span><i class="fa-solid fa-box text-success me-1"></i><span class="i18n" data-vi="Bí đỏ hồ lô" data-en="Pumpkins">Bí đỏ hồ lô</span></span>
-                            <span><i class="fa-solid fa-weight-hanging text-primary me-1"></i><span class="i18n" data-vi="Đủ tải 5.0 Tấn" data-en="Full Load 5.0 Tons">Đủ tải 5.0 Tấn</span></span>
-                        </div>
-                        
-                        <button type="button" class="btn btn-success w-100 fw-bold py-2 rounded-pill" onclick="acceptLoadBatch('TRP-1049')">
-                            <span class="i18n" data-vi="Nhận Chuyến Này" data-en="Accept This Trip">Nhận Chuyến Này</span>
-                        </button>
-                    </div>
-
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-
-    <script>
-        // NGÔN NGỮ
-        let currentLang = 'vi';
-        function setLang(lang) {
-            currentLang = lang;
-            document.querySelectorAll('.i18n').forEach(el => {
-                if(el.hasAttribute('data-' + lang)) el.innerText = el.getAttribute('data-' + lang);
-            });
-            document.getElementById('btn-en').className = lang === 'en' ? 'btn btn-success fw-bold' : 'btn btn-light border text-secondary fw-semibold';
-            document.getElementById('btn-vi').className = lang === 'vi' ? 'btn btn-success fw-bold' : 'btn btn-light border text-secondary fw-semibold';
-        }
-
-        // BẢN ĐỒ
-        const mapDriver = L.map('driverRadarMap').setView([10.6085, 106.35], 9);
-        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap' }).addTo(mapDriver);
-
-        L.marker([10.8691, 106.7311]).addTo(mapDriver).bindPopup('<b>Chợ Đầu Mối Thủ Đức</b>');
-        L.marker([10.6085, 106.0914]).addTo(mapDriver).bindPopup('<b>Hub 01 - Tân Thạnh, Long An</b><br>Đang chờ xe tới bốc hàng').openPopup();
-
-        L.polyline([[10.8691, 106.7311], [10.6085, 106.0914]], { color: '#10b981', weight: 3, dashArray: '6, 6' }).addTo(mapDriver);
-
-        function broadcastEmptyTruck() {
-            Swal.fire({
-                icon: 'success',
-                title: currentLang === 'en' ? 'Scanning...' : 'Đang quét bản đồ...',
-                text: currentLang === 'en' ? 'Finding matched cargo.' : 'Hệ thống đã tìm thấy 1 lô hàng 5 Tấn khớp tuyến đường của bạn.',
-                timer: 2000,
-                showConfirmButton: false
-            });
-        }
-
-        function acceptLoadBatch(tripId) {
-            Swal.fire({
-                title: currentLang === 'en' ? `Accept Trip #${tripId}?` : `Nhận vận chuyển lô #${tripId}?`,
-                text: currentLang === 'en' ? 'Money locked in Escrow.' : 'Tiền cước 2.700.000đ đã được bảo chứng trong Ví Escrow.',
-                icon: 'question',
-                showCancelButton: true,
-                confirmButtonColor: '#10b981',
-                confirmButtonText: currentLang === 'en' ? 'Accept' : 'Xác nhận',
-                cancelButtonText: currentLang === 'en' ? 'Cancel' : 'Hủy'
-            }).then((res) => {
-                if (res.isConfirmed) {
-                    document.getElementById('driverRevenueVal').innerText = '2.700.000 đ';
-                    document.getElementById('tripCountVal').innerHTML = currentLang === 'en' ? '1 <span class="fs-6 fw-normal text-muted">Trips</span>' : '1 <span class="fs-6 fw-normal text-muted">Chuyến</span>';
-                    
-                    Swal.fire({
-                        icon: 'success',
-                        title: currentLang === 'en' ? 'Accepted!' : 'Thành công!',
-                        confirmButtonColor: '#10b981',
-                        confirmButtonText: currentLang === 'en' ? 'Go to Trips' : 'Xem Quản Lý Chuyến'
-                    }).then(() => {
-                        window.location.href = 'manage-trips.html';
-                    });
-                }
-            });
-        }
-    </script>
-</body>
-</html>
+<main class="main-content"><section id="transport-board" data-view="driver" class="transport-board">
+<h1>Đăng chuyến còn chỗ</h1><p>Cho biết tuyến đường và số kg xe còn nhận được.</p><p id="transport-status" role="status" aria-live="polite"></p><div id="transport-content"></div></section></main></body></html>
