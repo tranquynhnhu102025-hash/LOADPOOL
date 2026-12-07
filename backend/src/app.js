@@ -76,9 +76,11 @@ export function createApp({ db, origins = [], production = false }) {
   });
   app.get('/api/harvests', authenticate, requireRole('farmer', 'merchant', 'admin'), async (req, res, next) => {
     try {
-      const query = req.user.role === 'farmer' ? { farmerId: req.user._id } : { status: 'available' };
-      const items = await harvests.find(query, { projection: { crop: 1, quantityKg: 1, location: 1, harvestDate: 1, status: 1, createdAt: 1 } }).sort({ harvestDate: 1, _id: 1 }).limit(100).toArray();
-      res.set('Cache-Control', 'no-store').json({ items: items.map(item => ({ id: String(item._id), crop: item.crop, quantityKg: item.quantityKg, location: item.location, harvestDate: item.harvestDate, status: item.status })) });
+      const query = req.user.role === 'farmer' ? { farmerId: req.user._id }
+        : req.user.role === 'merchant' ? { $or: [{ status: 'available' }, { status: 'reserved', merchantId: req.user._id }] }
+        : { status: 'available' };
+      const items = await harvests.find(query, { projection: { crop: 1, quantityKg: 1, location: 1, harvestDate: 1, status: 1, merchantId: 1, createdAt: 1 } }).sort({ harvestDate: 1, _id: 1 }).limit(100).toArray();
+      res.set('Cache-Control', 'no-store').json({ items: items.map(item => ({ id: String(item._id), crop: item.crop, quantityKg: item.quantityKg, location: item.location, harvestDate: item.harvestDate, status: item.status, reservedByMe: req.user.role === 'merchant' && item.merchantId?.equals(req.user._id) === true })) });
     } catch (error) { next(error); }
   });
   app.post('/api/harvests', authenticate, requireRole('farmer'), async (req, res, next) => {
@@ -139,7 +141,8 @@ export function createApp({ db, origins = [], production = false }) {
     history: (trip.history || []).map(entry => ({ status: entry.status, at: entry.at })),
     myBookedKg: trip.bookings?.find(booking => booking.farmerId.equals(user._id))?.quantityKg || 0,
     myBookingStatus: trip.bookings?.find(booking => booking.farmerId.equals(user._id)) ? (trip.bookings.find(booking => booking.farmerId.equals(user._id)).status || 'pending') : null,
-    ...(user.role === 'driver' && trip.driverId.equals(user._id) ? { bookings: (trip.bookings || []).map(booking => ({ farmerId: String(booking.farmerId), quantityKg: booking.quantityKg, status: booking.status || 'pending' })) } : {})
+    myBookingUpdatedAt: (() => { const booking = trip.bookings?.find(item => item.farmerId.equals(user._id)); return booking?.updatedAt || booking?.bookedAt || null; })(),
+    ...(user.role === 'driver' && trip.driverId.equals(user._id) ? { bookings: (trip.bookings || []).map(booking => ({ farmerId: String(booking.farmerId), quantityKg: booking.quantityKg, status: booking.status || 'pending', updatedAt: booking.updatedAt || booking.bookedAt || null })) } : {})
   });
   app.get('/api/trips', authenticate, async (req, res, next) => {
     try {
@@ -196,7 +199,8 @@ export function createApp({ db, origins = [], production = false }) {
           !Number.isSafeInteger(input.quantityKg) || input.quantityKg < 1 || input.quantityKg > 100000) return res.status(400).json({ error: 'Thông tin đặt chỗ không hợp lệ.' });
       const query = { _id: new ObjectId(req.params.id), status: { $in: ['open', null] }, departureAt: { $gt: new Date() }, remainingKg: { $gte: input.quantityKg }, 'bookings.farmerId': { $ne: req.user._id } };
       for (const key of fields) query[key + 'Key'] = normalize(input[key]);
-      const updated = await trips.findOneAndUpdate(query, { $inc: { remainingKg: -input.quantityKg }, $push: { bookings: { farmerId: req.user._id, quantityKg: input.quantityKg, status: 'pending', bookedAt: new Date() } } }, { returnDocument: 'after' });
+      const now = new Date();
+      const updated = await trips.findOneAndUpdate(query, { $inc: { remainingKg: -input.quantityKg }, $push: { bookings: { farmerId: req.user._id, quantityKg: input.quantityKg, status: 'pending', bookedAt: now, updatedAt: now } } }, { returnDocument: 'after' });
       if (!updated) return res.status(409).json({ error: 'Chuyến không còn phù hợp, không đủ chỗ hoặc bạn đã đặt. Vui lòng kiểm tra lại.' });
       return res.status(201).json({ trip: tripView(updated, req.user) });
     } catch (error) { return next(error); }
@@ -209,7 +213,7 @@ export function createApp({ db, origins = [], production = false }) {
       const booking = trip?.bookings?.find(item => item.farmerId.equals(farmerId) && (!item.status || item.status === 'pending'));
       if (!booking) return res.status(409).json({ error: 'Yêu cầu không còn chờ xác nhận.' });
       const filter = { _id: id, driverId: req.user._id, status: { $in: ['open', null] }, bookings: { $elemMatch: { farmerId, status: { $in: ['pending', null] } } } };
-      const update = { $set: { 'bookings.$.status': req.body.decision } };
+      const update = { $set: { 'bookings.$.status': req.body.decision, 'bookings.$.updatedAt': new Date() } };
       if (req.body.decision === 'rejected') update.$inc = { remainingKg: booking.quantityKg };
       const result = await trips.updateOne(filter, update);
       if (!result.modifiedCount) return res.status(409).json({ error: 'Yêu cầu đã thay đổi.' });
@@ -223,7 +227,7 @@ export function createApp({ db, origins = [], production = false }) {
       const trip = await trips.findOne({ _id: id });
       const booking = trip?.bookings?.find(item => item.farmerId.equals(req.user._id) && (!item.status || item.status === 'pending'));
       if (!booking) return res.status(409).json({ error: 'Chỉ có thể hủy yêu cầu đang chờ xác nhận.' });
-      const result = await trips.updateOne({ _id: id, status: { $in: ['open', null] }, bookings: { $elemMatch: { farmerId: req.user._id, status: { $in: ['pending', null] } } } }, { $set: { 'bookings.$.status': 'cancelled' }, $inc: { remainingKg: booking.quantityKg } });
+      const result = await trips.updateOne({ _id: id, status: { $in: ['open', null] }, bookings: { $elemMatch: { farmerId: req.user._id, status: { $in: ['pending', null] } } } }, { $set: { 'bookings.$.status': 'cancelled', 'bookings.$.updatedAt': new Date() }, $inc: { remainingKg: booking.quantityKg } });
       if (!result.modifiedCount) return res.status(409).json({ error: 'Yêu cầu đã thay đổi.' });
       res.json({ status: 'cancelled' });
     } catch (error) { next(error); }

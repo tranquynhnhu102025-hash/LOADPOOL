@@ -23,7 +23,7 @@ Không đưa `.env`, mật khẩu hoặc URI có thông tin xác thực vào Git
 | GET | `/api/auth/me` | Xem tên và vai trò của phiên |
 | POST | `/api/auth/logout` | Thu hồi phiên hiện tại |
 | GET | `/api/admin/users` | Admin xem tối đa 100 tài khoản, chỉ gồm ID, tên và vai trò |
-| GET | `/api/harvests` | Nông dân xem nguồn hàng của mình; thương lái và admin xem hàng còn trống |
+| GET | `/api/harvests` | Nông dân xem nguồn hàng của mình; thương lái xem hàng còn trống và hàng mình đã giữ; admin xem hàng còn trống |
 | POST | `/api/harvests` | Nông dân đăng nguồn hàng với `crop`, `quantityKg`, `location`, `harvestDate` (YYYY-MM-DD) |
 | POST | `/api/harvests/:id/reserve` | Thương lái giữ chỗ một nguồn hàng còn trống |
 | POST | `/api/assist/voice` | Nông dân gửi âm thanh để nhận bản nháp; không tự tạo đơn |

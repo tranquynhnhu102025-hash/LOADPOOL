@@ -34,13 +34,13 @@ document.addEventListener('DOMContentLoaded', async () => {
                 card.append(textElement('p', 'mb-1', 'Khối lượng: ' + item.quantityKg.toLocaleString('vi-VN') + ' kg'));
                 card.append(textElement('p', 'mb-1', 'Khu vực: ' + item.location));
                 card.append(textElement('p', 'mb-2', 'Dự kiến thu hoạch: ' + item.harvestDate.split('-').reverse().join('/')));
-                card.append(textElement('p', 'small fw-bold', item.status === 'reserved' ? 'Đã được giữ chỗ' : 'Đang chờ thương lái'));
+                card.append(textElement('p', 'small fw-bold', item.reservedByMe ? 'Bạn đã giữ chỗ · Chờ xác nhận giao dịch' : item.status === 'reserved' ? 'Đã được giữ chỗ' : 'Đang chờ thương lái'));
                 if (user.role === 'merchant' && item.status === 'available') {
                     const button = textElement('button', 'btn btn-success fw-bold', 'Giữ chỗ nguồn hàng'); button.type = 'button';
                     button.addEventListener('click', async () => {
                         button.disabled = true;
                         try { const result = await request('/api/harvests/' + encodeURIComponent(item.id) + '/reserve', { method: 'POST' }); await refresh(); message.textContent = result.message; }
-                        catch (error) { message.textContent = error.message; button.disabled = false; }
+                        catch (error) { message.textContent = error instanceof TypeError ? 'Mất kết nối. Hãy tải lại để kiểm tra trạng thái trước khi thử lại.' : error.message; button.disabled = false; }
                     });
                     card.append(button);
                 }
@@ -58,7 +58,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                     harvestDate: document.getElementById('harvest-date').value
                 }) });
                 form.reset(); await refresh(); message.textContent = 'Đã đăng nguồn hàng.';
-            } catch (error) { message.textContent = error.message; }
+            } catch (error) { message.textContent = error instanceof TypeError ? 'Mất kết nối. Hãy tải lại danh sách trước khi đăng lại.' : error.message; }
             finally { submit.disabled = false; }
         });
         await refresh();

@@ -144,6 +144,14 @@ document.addEventListener('DOMContentLoaded', async () => {
                 try { await refresh(); } catch (error) { status.textContent = error.message; }
             });
         }
+        const reload = text('button', 'Cập nhật danh sách', 'btn btn-outline-success mb-2');
+        reload.type = 'button';
+        reload.addEventListener('click', async () => {
+            reload.disabled = true;
+            try { await refresh(); } catch { status.textContent = 'Không thể tải danh sách. Vui lòng kiểm tra kết nối và thử lại.'; }
+            finally { reload.disabled = false; }
+        });
+        content.append(reload);
         const list = document.createElement('div'); content.append(list);
         let latestRefresh = 0;
         async function refresh() {
@@ -159,6 +167,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 }
                 if (params.size) path += '?' + params.toString();
             }
+            status.textContent = 'Đang tải chuyến…';
             const result = await request(path);
             if (refreshId !== latestRefresh) return;
             list.replaceChildren();
@@ -181,6 +190,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                     card.append(history);
                 }
                 if (trip.myBookedKg) card.append(text('p', 'Yêu cầu của bạn: ' + trip.myBookedKg + ' kg · ' + (bookingLabels[trip.myBookingStatus] || 'Không xác định')));
+                if (trip.myBookingUpdatedAt) card.append(text('p', 'Cập nhật: ' + new Date(trip.myBookingUpdatedAt).toLocaleString('vi-VN'), 'text-muted small'));
                 function action(label, path, body) {
                     const button = text('button', label, 'btn btn-outline-success me-2 mb-2');
                     button.type = 'button';
@@ -188,7 +198,12 @@ document.addEventListener('DOMContentLoaded', async () => {
                         if (!window.confirm('Xác nhận: ' + label + '?')) return;
                         button.disabled = true;
                         try { await request(path, { method: 'POST', body: JSON.stringify(body) }); await refresh(); status.textContent = 'Đã cập nhật.'; }
-                        catch (error) { status.textContent = error.message; button.disabled = false; }
+                        catch (error) {
+                            status.textContent = error instanceof TypeError
+                                ? 'Mất kết nối. Hãy cập nhật danh sách để kiểm tra kết quả trước khi thử lại.'
+                                : error.message + ' Hãy cập nhật danh sách để xem trạng thái mới nhất.';
+                            button.disabled = false;
+                        }
                     });
                     return button;
                 }
@@ -196,8 +211,11 @@ document.addEventListener('DOMContentLoaded', async () => {
                     card.append(action('Hủy yêu cầu', '/api/trips/' + trip.id + '/cancel-booking', {}));
                 }
                 if (user.role === 'driver' && trip.bookings) {
-                    for (const booking of trip.bookings) {
-                        card.append(text('p', 'Yêu cầu ' + booking.farmerId.slice(-6) + ': ' + booking.quantityKg + ' kg · ' + (bookingLabels[booking.status] || 'Không xác định')));
+                    const orderedBookings = [...trip.bookings].sort((a, b) => Number(b.status === 'pending') - Number(a.status === 'pending'));
+                    if (orderedBookings.length) card.append(text('h3', 'Yêu cầu gửi hàng', 'h6 fw-bold mt-3'));
+                    for (const booking of orderedBookings) {
+                        const timestamp = booking.updatedAt ? ' · Cập nhật ' + new Date(booking.updatedAt).toLocaleString('vi-VN') : '';
+                        card.append(text('p', 'Yêu cầu ' + booking.farmerId.slice(-6) + ': ' + booking.quantityKg + ' kg · ' + (bookingLabels[booking.status] || 'Không xác định') + timestamp));
                         if (booking.status === 'pending' && trip.status === 'open') {
                             const path = '/api/trips/' + trip.id + '/bookings/' + booking.farmerId + '/decision';
                             card.append(action('Nhận yêu cầu', path, { decision: 'accepted' }), action('Từ chối', path, { decision: 'rejected' }));

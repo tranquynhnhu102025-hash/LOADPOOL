@@ -14,7 +14,7 @@ test('chỉ nông dân đăng, thương lái giữ chỗ một lần và không 
   const sessions = users.map((user, i) => ({ userId: user._id, tokenHash: tokenHash(tokens[i]), expiresAt: new Date(Date.now() + 60000) }));
   const harvests = [];
   const same = (a, b) => a instanceof ObjectId && b instanceof ObjectId ? a.equals(b) : a === b;
-  const matches = (item, query) => Object.entries(query).every(([key, value]) => value && value.$gt ? item[key] > value.$gt : same(item[key], value));
+  const matches = (item, query) => Object.entries(query).every(([key, value]) => key === '$or' ? value.some(part => matches(item, part)) : value && value.$gt ? item[key] > value.$gt : same(item[key], value));
   const db = { collection(name) {
     const rows = { users, sessions, harvests }[name];
     return {
@@ -44,6 +44,10 @@ test('chỉ nông dân đăng, thương lái giữ chỗ một lần và không 
   assert.equal((await call(path, 'POST', tokens[0])).status, 403);
   const results = await Promise.all([call(path, 'POST', tokens[1]), call(path, 'POST', tokens[2])]);
   assert.deepEqual(results.map(result => result.status).sort(), [200, 409]);
-  assert.equal((await call('/api/harvests', 'GET', tokens[1])).body.items.length, 0);
+  const winner = results[0].status === 200 ? 1 : 2;
+  const loser = winner === 1 ? 2 : 1;
+  const reserved = await call('/api/harvests', 'GET', tokens[winner]);
+  assert.equal(reserved.body.items[0].reservedByMe, true);
+  assert.equal((await call('/api/harvests', 'GET', tokens[loser])).body.items.length, 0);
   assert.equal((await call('/api/harvests', 'GET', tokens[0])).body.items[0].status, 'reserved');
 });

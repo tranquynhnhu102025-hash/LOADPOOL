@@ -43,6 +43,10 @@ test('chỉ tài xế đăng chuyến; đặt đồng thời không vượt tả
   const results = await Promise.all(farmers.map((_, index) => post(path, tokens[index + 1], { ...details, quantityKg: 60 })));
   assert.deepEqual(results.map(result => result.status).sort(), [201, 409]);
   assert.equal(trip.remainingKg, 40);
+  const winner = results.findIndex(result => result.status === 201);
+  assert.ok(results[winner].body.trip.myBookingUpdatedAt);
+  assert.equal((await post(path, tokens[winner + 1], { ...details, quantityKg: 20 })).status, 409);
+  assert.equal(trip.remainingKg, 40);
 });
 
 test('điều kiện tìm chuyến được đưa vào truy vấn trước khi giới hạn kết quả', async t => {
