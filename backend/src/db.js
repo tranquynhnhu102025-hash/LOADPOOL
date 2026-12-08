@@ -13,6 +13,7 @@ export async function connectDatabase(config) {
       db.collection('harvests').createIndex({ status: 1, harvestDate: 1 }),
       db.collection('harvests').createIndex({ farmerId: 1, harvestDate: 1 }),
       db.collection('harvests').createIndex({ merchantId: 1, status: 1, harvestDate: 1 }),
+      db.collection('harvests').createIndex({ farmerId: 1, requestId: 1 }, { unique: true, partialFilterExpression: { requestId: { $type: 'string' } } }),
       db.collection('trips').createIndex({ status: 1, departureAt: 1 }),
       db.collection('trips').createIndex({ driverId: 1, departureAt: -1 }),
       db.collection('trips').createIndex({ 'bookings.farmerId': 1, departureAt: -1 }),

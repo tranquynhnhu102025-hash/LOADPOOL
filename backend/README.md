@@ -22,6 +22,7 @@ Không đưa `.env`, mật khẩu hoặc URI có thông tin xác thực vào Git
 | POST | `/api/auth/login` | Nhận token phiên với `phone`, `password` |
 | GET | `/api/auth/me` | Xem tên và vai trò của phiên |
 | POST | `/api/auth/logout` | Thu hồi phiên hiện tại |
+| POST | `/api/auth/password` | Đổi mật khẩu bằng mật khẩu hiện tại; vô hiệu hóa các phiên cũ |
 | GET | `/api/admin/users` | Admin xem tối đa 100 tài khoản, chỉ gồm ID, tên và vai trò |
 | GET | `/api/harvests` | Nông dân xem nguồn hàng của mình; thương lái xem hàng còn trống và hàng mình đã giữ; admin xem hàng còn trống |
 | POST | `/api/harvests` | Nông dân đăng nguồn hàng với `crop`, `quantityKg`, `location`, `harvestDate` (YYYY-MM-DD) |
@@ -30,6 +31,12 @@ Không đưa `.env`, mật khẩu hoặc URI có thông tin xác thực vào Git
 | POST | `/api/assist/distance` | Nông dân hoặc tài xế tính quãng đường theo địa chỉ |
 
 Các API bảo vệ yêu cầu `Authorization: Bearer <token>`. Mật khẩu tối thiểu 12 ký tự, được băm bằng scrypt; token ngẫu nhiên được băm trước khi lưu, có hạn 8 giờ và được kiểm tra hạn tại mỗi yêu cầu. Các số điện thoại hiện yêu cầu 10 chữ số, bắt đầu bằng 0. Chưa xác minh quyền sở hữu số điện thoại. Giữ chỗ sử dụng cập nhật điều kiện trong MongoDB để một nguồn hàng chỉ được giữ bởi một thương lái; đây chưa phải xác nhận mua bán hay thanh toán, chưa có quy trình hủy giữ chỗ hoặc liên hệ.
+
+Danh sách nguồn hàng trả tối đa 100 mục mỗi lần và có `nextCursor`; truyền giá trị này qua tham số `cursor` để xem trang tiếp theo. Quyền xem vẫn được kiểm tra cho mỗi yêu cầu.
+
+Khi đăng nguồn hàng, client có thể gửi header `Idempotency-Key` là UUID v4 và dùng lại mã đó khi gửi lại cùng nội dung. Trong phạm vi cùng tài khoản, hai yêu cầu cùng mã và nội dung chỉ tạo một nguồn hàng; dùng cùng mã cho nội dung khác trả lỗi 409. Giao diện hiện lưu mã yêu cầu đang chờ trong sessionStorage của tab, và xóa sau khi nhận phản hồi thành công. Bản ghi cũ hoặc client không gửi header vẫn được hỗ trợ.
+
+Đổi mật khẩu yêu cầu phiên đăng nhập hợp lệ, `currentPassword` và `newPassword`. Sau khi thay đổi thành công, mọi phiên trước đó không còn hợp lệ. Chức năng này không thay thế quy trình khôi phục mật khẩu khi người dùng quên mật khẩu cũ.
 
 Khi chạy frontend qua HTTP trên localhost, trang tài khoản có thể đăng ký và đăng nhập thử nghiệm để dùng chức năng nguồn hàng. Khi triển khai, cấu hình URL công khai của API Render trong `js/api-config.js` và origin frontend trong `FRONTEND_ORIGINS`. Phiên hiện lưu token ở sessionStorage cho bản thử nghiệm; cần hoàn thiện bảo vệ XSS và lựa chọn cơ chế phiên trước khi dùng thật. Các trang còn lại vẫn sử dụng dữ liệu mô phỏng.
 

@@ -54,9 +54,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (destination === 'login.html') {
             const label = link.querySelector('.i18n');
             if (label) {
-                label.textContent = 'Đổi vai trò thử';
-                label.dataset.vi = 'Đổi vai trò thử';
-                label.dataset.en = 'Change preview role';
+                label.textContent = token ? 'Tài khoản' : 'Đổi vai trò thử';
+                label.dataset.vi = token ? 'Tài khoản' : 'Đổi vai trò thử';
+                label.dataset.en = token ? 'Account' : 'Change preview role';
             }
         }
     });

@@ -122,8 +122,15 @@ document.addEventListener('DOMContentLoaded', async () => {
             form.addEventListener('submit', async event => {
                 event.preventDefault(); submit.disabled = true;
                 const data = Object.fromEntries(new FormData(form)); data.capacityKg = Number(data.capacityKg);
-                try { data.departureAt = new Date(data.departureAt).toISOString(); await request('/api/trips', { method: 'POST', body: JSON.stringify(data) }); form.reset(); await refresh(); status.textContent = 'Đã đăng chuyến.'; }
-                catch (error) { status.textContent = error.message; } finally { submit.disabled = false; }
+                try {
+                    data.departureAt = new Date(data.departureAt).toISOString();
+                    await request('/api/trips', { method: 'POST', body: JSON.stringify(data) });
+                    form.reset();
+                    try { await refresh(); status.textContent = 'Đã đăng chuyến.'; }
+                    catch { status.textContent = 'Đã đăng chuyến nhưng chưa tải lại được danh sách. Hãy chọn Cập nhật danh sách.'; }
+                } catch (error) {
+                    status.textContent = error instanceof TypeError ? 'Mất kết nối. Hãy kiểm tra danh sách chuyến trước khi đăng lại.' : error.message;
+                } finally { submit.disabled = false; }
             });
         }
         let search = {};
@@ -197,7 +204,11 @@ document.addEventListener('DOMContentLoaded', async () => {
                     button.addEventListener('click', async () => {
                         if (!window.confirm('Xác nhận: ' + label + '?')) return;
                         button.disabled = true;
-                        try { await request(path, { method: 'POST', body: JSON.stringify(body) }); await refresh(); status.textContent = 'Đã cập nhật.'; }
+                        try {
+                            await request(path, { method: 'POST', body: JSON.stringify(body) });
+                            try { await refresh(); status.textContent = 'Đã cập nhật.'; }
+                            catch { status.textContent = 'Đã cập nhật nhưng chưa tải lại được danh sách. Hãy chọn Cập nhật danh sách.'; }
+                        }
                         catch (error) {
                             status.textContent = error instanceof TypeError
                                 ? 'Mất kết nối. Hãy cập nhật danh sách để kiểm tra kết quả trước khi thử lại.'
@@ -240,12 +251,15 @@ document.addEventListener('DOMContentLoaded', async () => {
                     const submit = text('button', 'Xác nhận đặt chỗ', 'btn btn-success'); submit.type = 'submit'; form.append(label, submit); card.append(form);
                     form.addEventListener('submit', async event => {
                         event.preventDefault(); submit.disabled = true;
+                        let bookingSaved = false;
                         try {
                             await request('/api/trips/' + encodeURIComponent(trip.id) + '/book', { method: 'POST', body: JSON.stringify({ origin: trip.origin, destination: trip.destination, crop: cropInput.value, storage: storageInput.value, quantityKg: Number(input.value) }) });
-                            await refresh(); status.textContent = 'Đã ghi nhận đặt chỗ. Xem lại trong Chuyến của tôi.';
+                            bookingSaved = true;
+                            try { await refresh(); status.textContent = 'Đã ghi nhận đặt chỗ. Xem lại trong Chuyến của tôi.'; }
+                            catch { status.textContent = 'Đã ghi nhận đặt chỗ nhưng chưa tải lại được danh sách. Hãy xem Chuyến của tôi.'; }
                         } catch (error) {
                             status.textContent = error instanceof TypeError ? 'Mất kết nối. Hãy kiểm tra Chuyến của tôi trước khi thử đặt lại.' : error.message;
-                        } finally { submit.disabled = false; }
+                        } finally { if (!bookingSaved) submit.disabled = false; }
                     });
                 }
                 list.append(card);

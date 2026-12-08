@@ -6,6 +6,14 @@ import { ObjectId } from 'mongodb';
 import { hashPassword, verifyPassword, publicRoles, publicUser, newToken, tokenHash } from './security.js';
 import { mountAssistRoutes } from './assist.js';
 
+export function vietnamDate(date = new Date()) {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit'
+  }).formatToParts(date);
+  const value = type => parts.find(part => part.type === type).value;
+  return `${value('year')}-${value('month')}-${value('day')}`;
+}
+
 export function createApp({ db, origins = [], production = false }) {
   const app = express();
   app.disable('x-powered-by');
@@ -48,7 +56,7 @@ export function createApp({ db, origins = [], production = false }) {
       if (!user || !await verifyPassword(password, user.passwordHash)) return res.status(401).json({ error: 'Số điện thoại hoặc mật khẩu không đúng.' });
       const token = newToken();
       const expiresAt = new Date(Date.now() + 8 * 60 * 60 * 1000);
-      await sessions.insertOne({ userId: user._id, tokenHash: tokenHash(token), expiresAt });
+      await sessions.insertOne({ userId: user._id, tokenHash: tokenHash(token), passwordVersion: user.passwordVersion || 0, expiresAt });
       res.set('Cache-Control', 'no-store');
       return res.json({ token, expiresAt, user: publicUser(user) });
     } catch (error) { return next(error); }
@@ -62,6 +70,7 @@ export function createApp({ db, origins = [], production = false }) {
       if (!session || !ObjectId.isValid(session.userId)) return res.status(401).json({ error: 'Phiên đăng nhập không hợp lệ.' });
       const user = await users.findOne({ _id: session.userId });
       if (!user) return res.status(401).json({ error: 'Phiên đăng nhập không hợp lệ.' });
+      if ((session.passwordVersion || 0) !== (user.passwordVersion || 0)) return res.status(401).json({ error: 'Phiên đăng nhập không hợp lệ.' });
       req.user = user;
       req.sessionHash = tokenHash(match[1]);
       return next();
@@ -74,25 +83,68 @@ export function createApp({ db, origins = [], production = false }) {
   app.post('/api/auth/logout', authenticate, async (req, res, next) => {
     try { await sessions.deleteOne({ tokenHash: req.sessionHash }); res.status(204).end(); } catch (error) { next(error); }
   });
+  app.post('/api/auth/password', authLimit, authenticate, async (req, res, next) => {
+    try {
+      const { currentPassword, newPassword } = req.body || {};
+      if (typeof currentPassword !== 'string' || currentPassword.length > 128 ||
+          typeof newPassword !== 'string' || newPassword.length < 12 || newPassword.length > 128) {
+        return res.status(400).json({ error: 'Mật khẩu mới phải có từ 12 đến 128 ký tự.' });
+      }
+      if (!await verifyPassword(currentPassword, req.user.passwordHash)) {
+        return res.status(401).json({ error: 'Mật khẩu hiện tại không đúng.' });
+      }
+      if (currentPassword === newPassword) return res.status(400).json({ error: 'Mật khẩu mới phải khác mật khẩu hiện tại.' });
+      const passwordHash = await hashPassword(newPassword);
+      const result = await users.updateOne(
+        { _id: req.user._id, passwordHash: req.user.passwordHash },
+        { $set: { passwordHash }, $inc: { passwordVersion: 1 } }
+      );
+      if (!result.modifiedCount) return res.status(409).json({ error: 'Mật khẩu đã thay đổi. Vui lòng đăng nhập lại.' });
+      res.set('Cache-Control', 'no-store').json({ message: 'Đã đổi mật khẩu. Vui lòng đăng nhập lại trên các thiết bị.' });
+    } catch (error) { next(error); }
+  });
   app.get('/api/harvests', authenticate, requireRole('farmer', 'merchant', 'admin'), async (req, res, next) => {
     try {
-      const query = req.user.role === 'farmer' ? { farmerId: req.user._id }
+      let query = req.user.role === 'farmer' ? { farmerId: req.user._id }
         : req.user.role === 'merchant' ? { $or: [{ status: 'available' }, { status: 'reserved', merchantId: req.user._id }] }
         : { status: 'available' };
-      const items = await harvests.find(query, { projection: { crop: 1, quantityKg: 1, location: 1, harvestDate: 1, status: 1, merchantId: 1, createdAt: 1 } }).sort({ harvestDate: 1, _id: 1 }).limit(100).toArray();
-      res.set('Cache-Control', 'no-store').json({ items: items.map(item => ({ id: String(item._id), crop: item.crop, quantityKg: item.quantityKg, location: item.location, harvestDate: item.harvestDate, status: item.status, reservedByMe: req.user.role === 'merchant' && item.merchantId?.equals(req.user._id) === true })) });
+      if (req.query.cursor !== undefined) {
+        const cursor = typeof req.query.cursor === 'string' && /^(\d{4}-\d{2}-\d{2}):([0-9a-f]{24})$/i.exec(req.query.cursor);
+        if (!cursor || Number.isNaN(Date.parse(cursor[1])) || new Date(cursor[1]).toISOString().slice(0, 10) !== cursor[1]) return res.status(400).json({ error: 'Vị trí danh sách không hợp lệ.' });
+        query = { $and: [query, { $or: [{ harvestDate: { $gt: cursor[1] } }, { harvestDate: cursor[1], _id: { $gt: new ObjectId(cursor[2]) } }] }] };
+      }
+      const records = await harvests.find(query, { projection: { crop: 1, quantityKg: 1, location: 1, harvestDate: 1, status: 1, merchantId: 1, createdAt: 1 } }).sort({ harvestDate: 1, _id: 1 }).limit(101).toArray();
+      const items = records.slice(0, 100);
+      const last = items.at(-1);
+      const nextCursor = records.length > 100 ? last.harvestDate + ':' + String(last._id) : null;
+      res.set('Cache-Control', 'no-store').json({ items: items.map(item => ({ id: String(item._id), crop: item.crop, quantityKg: item.quantityKg, location: item.location, harvestDate: item.harvestDate, status: item.status, reservedByMe: req.user.role === 'merchant' && item.merchantId?.equals(req.user._id) === true })), nextCursor });
     } catch (error) { next(error); }
   });
   app.post('/api/harvests', authenticate, requireRole('farmer'), async (req, res, next) => {
     try {
       const { crop, quantityKg, location, harvestDate } = req.body || {};
+      const requestId = req.get('Idempotency-Key');
+      if (requestId !== undefined && !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId)) return res.status(400).json({ error: 'Mã yêu cầu không hợp lệ.' });
       const dateValid = typeof harvestDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(harvestDate) && !Number.isNaN(Date.parse(harvestDate)) && new Date(harvestDate).toISOString().slice(0, 10) === harvestDate;
       if (typeof crop !== 'string' || crop.trim().length < 2 || crop.trim().length > 80 ||
           typeof location !== 'string' || location.trim().length < 2 || location.trim().length > 120 ||
-          !Number.isSafeInteger(quantityKg) || quantityKg < 1 || quantityKg > 1000000 || !dateValid ||
-          harvestDate < new Date().toISOString().slice(0, 10)) return res.status(400).json({ error: 'Vui lòng nhập loại hàng, nơi thu hoạch, số kg và ngày thu hoạch hợp lệ.' });
+          !Number.isSafeInteger(quantityKg) || quantityKg < 1 || quantityKg > 1000000 || !dateValid) return res.status(400).json({ error: 'Vui lòng nhập loại hàng, nơi thu hoạch, số kg và ngày thu hoạch hợp lệ.' });
+      const existing = requestId ? await harvests.findOne({ farmerId: req.user._id, requestId }) : null;
+      if (existing) {
+        if (existing.crop !== crop.trim() || existing.quantityKg !== quantityKg || existing.location !== location.trim() || existing.harvestDate !== harvestDate) return res.status(409).json({ error: 'Mã yêu cầu đã được dùng với thông tin khác.' });
+        return res.status(200).json({ item: { id: String(existing._id), crop: existing.crop, quantityKg: existing.quantityKg, location: existing.location, harvestDate: existing.harvestDate, status: existing.status } });
+      }
+      if (harvestDate < vietnamDate()) return res.status(400).json({ error: 'Ngày thu hoạch không được ở trong quá khứ.' });
       const item = { crop: crop.trim(), quantityKg, location: location.trim(), harvestDate, farmerId: req.user._id, status: 'available', createdAt: new Date() };
-      const result = await harvests.insertOne(item);
+      if (requestId) item.requestId = requestId;
+      let result;
+      try { result = await harvests.insertOne(item); }
+      catch (error) {
+        if (error.code !== 11000 || !requestId) throw error;
+        const duplicate = await harvests.findOne({ farmerId: req.user._id, requestId });
+        if (!duplicate || duplicate.crop !== item.crop || duplicate.quantityKg !== quantityKg || duplicate.location !== item.location || duplicate.harvestDate !== harvestDate) return res.status(409).json({ error: 'Mã yêu cầu đã được dùng với thông tin khác.' });
+        return res.status(200).json({ item: { id: String(duplicate._id), crop: duplicate.crop, quantityKg: duplicate.quantityKg, location: duplicate.location, harvestDate: duplicate.harvestDate, status: duplicate.status } });
+      }
       res.status(201).json({ item: { id: String(result.insertedId), crop: item.crop, quantityKg: item.quantityKg, location: item.location, harvestDate: item.harvestDate, status: item.status } });
     } catch (error) { next(error); }
   });

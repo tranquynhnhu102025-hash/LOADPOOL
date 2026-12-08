@@ -119,6 +119,16 @@
                     <button class="submit-btn" type="submit">Tạo tài khoản</button><p id="api-register-message" class="mt-2 mb-0" role="status"></p>
                 </form>
             </details>
+            <details class="mt-3" id="change-password-section" hidden>
+                <summary class="fw-bold text-success">Đổi mật khẩu</summary>
+                <form id="change-password" class="mt-3">
+                    <div class="field"><label class="field-label" for="current-password">Mật khẩu hiện tại</label><input id="current-password" class="form-control" type="password" autocomplete="current-password" required></div>
+                    <div class="field"><label class="field-label" for="new-password">Mật khẩu mới (từ 12 ký tự)</label><input id="new-password" class="form-control" type="password" minlength="12" maxlength="128" autocomplete="new-password" required></div>
+                    <div class="field"><label class="field-label" for="confirm-password">Nhập lại mật khẩu mới</label><input id="confirm-password" class="form-control" type="password" minlength="12" maxlength="128" autocomplete="new-password" required></div>
+                    <button class="submit-btn" type="submit">Đổi mật khẩu</button>
+                    <p id="password-message" class="mt-2 mb-0" role="status"></p>
+                </form>
+            </details>
         <details class="mt-3"><summary>Xem thử trước khi đăng ký</summary>            <form id="preview-form">
                 <div class="field">
                     <label class="field-label" for="preview-role">Bạn muốn xem giao diện nào?</label>
@@ -136,6 +146,33 @@
     <footer class="site-footer"><span>© LOADPOOL</span><span>Kết nối hàng hóa, kết nối hành trình.</span></footer>
     <script src="js/api-config.js"></script>
     <script>
+        document.getElementById('change-password-section').hidden = !sessionStorage.getItem('loadpool_api_token');
+        document.getElementById('change-password').addEventListener('submit', async event => {
+            event.preventDefault();
+            const message = document.getElementById('password-message');
+            const newPassword = document.getElementById('new-password').value;
+            if (newPassword !== document.getElementById('confirm-password').value) {
+                message.textContent = 'Mật khẩu mới nhập lại chưa khớp.';
+                return;
+            }
+            const button = event.currentTarget.querySelector('button');
+            button.disabled = true;
+            try {
+                const response = await fetch(window.LOADPOOL_API_BASE + '/api/auth/password', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + sessionStorage.getItem('loadpool_api_token') },
+                    body: JSON.stringify({ currentPassword: document.getElementById('current-password').value, newPassword })
+                });
+                const data = await response.json();
+                if (!response.ok) { message.textContent = data.error || 'Không thể đổi mật khẩu.'; return; }
+                sessionStorage.removeItem('loadpool_api_token');
+                sessionStorage.removeItem('loadpool_demo_role');
+                event.currentTarget.reset();
+                document.getElementById('change-password-section').hidden = true;
+                document.getElementById('api-login-error').textContent = data.message;
+            } catch { message.textContent = 'Không thể kết nối. Hãy thử đăng nhập bằng mật khẩu mới để kiểm tra trước khi đổi lại.'; }
+            finally { button.disabled = false; }
+        });
         if (new URLSearchParams(location.search).get('session') === 'expired') {
             document.getElementById('api-login-error').textContent = 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.';
         }
