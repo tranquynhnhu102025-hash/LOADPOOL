@@ -196,7 +196,7 @@
             event.preventDefault();
             const error = document.getElementById('api-login-error');
             error.textContent = '';
-            if (!window.LOADPOOL_API_BASE) { error.textContent = 'Chưa cấu hình địa chỉ API.'; return; }
+            if (!window.LOADPOOL_API_BASE) { error.textContent = 'Trang trực tuyến chưa kết nối máy chủ. Vui lòng liên hệ quản trị viên.'; return; }
             try {
                 const response = await fetch(window.LOADPOOL_API_BASE + '/api/auth/login', {
                     method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -224,7 +224,7 @@
             event.preventDefault();
             const message = document.getElementById('api-register-message');
             message.textContent = '';
-            if (!window.LOADPOOL_API_BASE) { message.textContent = 'Chưa cấu hình địa chỉ API.'; return; }
+            if (!window.LOADPOOL_API_BASE) { message.textContent = 'Trang trực tuyến chưa kết nối máy chủ. Vui lòng liên hệ quản trị viên.'; return; }
             try {
                 const response = await fetch(window.LOADPOOL_API_BASE + '/api/auth/register', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
                     name: document.getElementById('register-name').value,
